@@ -1,26 +1,63 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>منصة الثانوية العامة</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head><body>
-<header><div class="wrap"><a class="logo" href="index.html" id="brand">منصة<b>.</b></a><nav><a href="#courses">الكورسات</a><a href="#how">إزاي تبدأ</a><a class="btn" id="authlink" href="login.html">تسجيل الدخول</a></nav></div></header>
-<div class="hero" id="hero"><div class="wrap"><h1 id="h1"></h1><p id="ht"></p><p><a class="btn alt" href="#courses" id="hb"></a></p></div></div>
-<div class="wrap"><div class="picker"><h3>1) اختار صفك</h3><div class="chips" id="grades"></div><h3>2) اختار المادة</h3><div class="chips" id="subjects"></div></div></div>
-<section id="courses"><div class="wrap"><h2>الكورسات المتاحة <span class="meta" id="count"></span></h2><div class="grid" id="list"></div></div></section>
-<section id="how" style="background:#fff"><div class="wrap"><h2>إزاي بتشتغل المنصة</h2><div class="steps" id="steps"></div></div></section>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>منصتنا</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="images/math.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="topbar"><div class="wrap" id="topbarText"></div></div>
+
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="logo" id="brand" href="index.html">منصتنا<b>.</b></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="hdr-actions">
+      <button class="langbtn" data-lang-btn type="button">EN</button>
+      <a class="btn sm" href="#login" id="loginBtn">دخول</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="hero">
+    <div class="wrap hero-in">
+      <div class="hero-copy" id="heroCopy"></div>
+      <aside class="login-card" id="login">
+        <div data-login-widget></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="banners-sec">
+    <div class="wrap">
+      <div class="banner-track" id="bannerTrack"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="courses"><div class="wrap" id="coursesWrap"></div></section>
+  <section class="sec alt" id="why"><div class="wrap" id="whyWrap"></div></section>
+  <section class="sec" id="how"><div class="wrap" id="howWrap"></div></section>
+  <section class="cta-band"><div class="wrap" id="ctaWrap"></div></section>
+</main>
+
 <footer id="foot"></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/content.js"></script><script src="js/config.js"></script><script src="js/sb.js"></script><script src="js/auth.js"></script><script src="js/data.js"></script><script>
-document.title=CONTENT.brand;brand.innerHTML=CONTENT.brand;
-h1.textContent=CONTENT.hero.title;ht.textContent=CONTENT.hero.text;hb.textContent=CONTENT.hero.button;foot.textContent=CONTENT.footer;
-hero.style.background="url("+CONTENT.hero.image+") left center/contain no-repeat, linear-gradient(135deg,#0f766e,#134e4a)";
-CONTENT.steps.forEach((x,i)=>{steps.insertAdjacentHTML("beforeend",`<div class="step"><div class="n">${i+1}</div><b>${x[0]}</b><div class="meta">${x[1]}</div></div>`)});
-let g=2,s=null;
-function chips(el,items,cur,fn){el.innerHTML="";items.forEach((x,i)=>{const b=document.createElement("button");b.className="chip"+(cur===(x.id??i)?" on":"");b.textContent=x.name??x;b.onclick=()=>fn(x.id??i);el.appendChild(b);});}
-function render(){
- chips(grades,GRADES,g,v=>{g=v;render()});
- chips(subjects,[{id:null,name:"كل المواد"},...SUBJECTS],s,v=>{s=v;render()});
- const r=COURSES.filter(c=>c.grade===g&&(!s||c.subject===s));count.textContent="("+r.length+")";
- list.innerHTML=r.length?"":'<p class="meta">مفيش كورسات هنا لسه.</p>';
- r.forEach(c=>{const sub=SUBJECTS.find(x=>x.id===c.subject);const a=document.createElement("a");a.className="card";a.href="course.html?id="+c.id;
-  a.innerHTML=`<div class="thumb" style="background:url(${sub.image}) center/cover"></div><div class="body"><h4>${c.title}</h4><div class="meta">${c.teacher} · ${c.lessons.length||"قريباً"} ${c.lessons.length?"دروس":""}</div>${c.lessons.some(l=>l.checkpoints.length)?'<span class="tag">أسئلة تفاعلية</span>':""}</div>`;list.appendChild(a);});
-}
-render();
-</script></body></html>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/i18n.js"></script>
+<script src="js/content.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
