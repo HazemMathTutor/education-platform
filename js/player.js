@@ -35,6 +35,7 @@ function drawLessons(done) {
 }
 
 function drawCourseTitle() {
+  document.title = L(course.title);
   const ct = document.getElementById("ctitle");
   if (ct) ct.textContent = L(course.title);
   const lt = document.getElementById("ltitle");
