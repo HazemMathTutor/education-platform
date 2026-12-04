@@ -1,35 +1,52 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تسجيل الدخول</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head><body>
-<header><div class="wrap"><a class="logo" href="index.html" id="brand">منصة<b>.</b></a></div></header>
-<div class="wrap" style="max-width:420px;padding:40px 16px">
- <h2>تسجيل الدخول / حساب جديد</h2>
- <div id="s1">
-  <p class="meta">اكتب إيميلك وهنبعتلك كود على الإيميل. لو أول مرة، هيتعمل لك حساب تلقائي.</p>
-  <p><input id="name" placeholder="الاسم (اختياري)" style="width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;font-family:inherit;font-size:16px"></p>
-  <p><input id="email" type="email" dir="ltr" placeholder="you@example.com" style="width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;font-family:inherit;font-size:16px"></p>
-  <p><button class="btn" id="send">ابعتلي الكود</button></p>
- </div>
- <div id="s2" style="display:none">
-  <p class="meta">بعتنا كود على <b id="to" dir="ltr"></b>. اكتبه هنا (شوف السبام لو مجاش).</p>
-  <p><input id="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="الكود" style="width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;font-family:inherit;font-size:20px;letter-spacing:6px;text-align:center"></p>
-  <p><button class="btn" id="go">دخول</button> <button class="btn ghost" id="back">تغيير الإيميل</button></p>
- </div>
- <p id="msg" class="meta" style="color:#b91c1c"></p>
-</div>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="images/math.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="authpage">
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="logo" id="brand" href="index.html">منصتنا<b>.</b></a>
+    <div class="hdr-actions">
+      <button class="langbtn" data-lang-btn type="button">EN</button>
+      <a class="btn sm ghost" href="index.html" data-t="back_home"></a>
+    </div>
+  </div>
+</header>
+
+<main class="auth-main">
+  <div class="wrap">
+    <div class="auth-card" id="login">
+      <div data-login-widget></div>
+      <p class="auth-foot" data-t="lang_note"></p>
+    </div>
+  </div>
+</main>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/content.js"></script><script src="js/config.js"></script><script src="js/sb.js"></script><script src="js/auth.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/content.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
 <script>
-document.getElementById("brand").innerHTML=CONTENT.brand;
-const $=id=>document.getElementById(id);let em="";
-Auth.user().then(u=>{if(u)location.href="index.html";});
-$("send").onclick=async()=>{em=$("email").value.trim();if(!em){$("msg").textContent="اكتب الإيميل";return;}
- $("send").disabled=true;$("msg").textContent="";const e=await Auth.sendCode(em,$("name").value.trim());$("send").disabled=false;
- if(e){$("msg").textContent="مقدرناش نبعت الكود: "+e.message;return;}
- $("to").textContent=em;$("s1").style.display="none";$("s2").style.display="block";$("code").focus();};
-$("go").onclick=async()=>{const t=$("code").value.trim();if(!t){$("msg").textContent="اكتب الكود";return;}
- $("go").disabled=true;const r=await Auth.verify(em,t);$("go").disabled=false;
- if(r.error){$("msg").textContent="الكود غلط أو انتهى. جرب تاني أو ابعت كود جديد.";return;}
- location.href="index.html";};
-$("back").onclick=()=>{$("s2").style.display="none";$("s1").style.display="block";$("msg").textContent="";};
-</script></body></html>
+  document.addEventListener("DOMContentLoaded", async function () {
+    await SiteContent.load();
+    UI.renderAll();
+    if (window.SB) {
+      const u = await Auth.user();
+      if (u) { location.replace("index.html"); return; }
+    }
+  });
+</script>
+</body>
+</html>
