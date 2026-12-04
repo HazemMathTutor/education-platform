@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حساب جديد</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="images/math.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="authpage">
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="logo" id="brand" href="index.html">منصتنا<b>.</b></a>
+    <div class="hdr-actions">
+      <button class="langbtn" data-lang-btn type="button">EN</button>
+      <a class="btn sm ghost" href="index.html" data-t="back_home"></a>
+    </div>
+  </div>
+</header>
+
+<main class="auth-main">
+  <div class="wrap">
+    <div class="auth-card wide">
+      <h2 data-t="su_title"></h2>
+      <p class="lw-note" data-t="su_intro"></p>
+
+      <form id="suForm" novalidate>
+        <div class="fgrid">
+          <label class="fld"><span data-t="f_name"></span>
+            <input id="full_name" autocomplete="name" required>
+          </label>
+          <label class="fld"><span data-t="f_grade"></span>
+            <select id="grade"></select>
+          </label>
+          <label class="fld"><span data-t="f_track"></span>
+            <div class="seg">
+              <button type="button" class="segbtn" data-track="general" data-t="f_track_general"></button>
+              <button type="button" class="segbtn" data-track="languages" data-t="f_track_lang"></button>
+            </div>
+          </label>
+          <label class="fld"><span data-t="f_gov"></span>
+            <select id="governorate"></select>
+          </label>
+          <label class="fld"><span data-t="f_phone"></span>
+            <input id="phone" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="01012345678">
+          </label>
+          <label class="fld"><span data-t="f_parent"></span>
+            <input id="parent_phone" inputmode="tel" dir="ltr" placeholder="01012345678">
+          </label>
+          <label class="fld"><span data-t="f_school"></span>
+            <input id="school" autocomplete="organization">
+          </label>
+          <label class="fld"><span data-t="f_gender"></span>
+            <select id="gender"></select>
+          </label>
+          <label class="fld full" id="emailField"><span data-t="f_email"></span>
+            <input id="email" type="email" dir="ltr" autocomplete="email" placeholder="you@example.com">
+          </label>
+        </div>
+        <button class="btn block" id="suGo" type="button" data-t="su_continue"></button>
+        <p class="switch"><span data-t="have_account"></span> <a href="login.html" data-t="login_short"></a></p>
+      </form>
+
+      <p class="form-err" id="suErr"></p>
+
+      <div id="suCode" style="display:none">
+        <p class="lw-note"><span data-t="su_step2_a"></span> <b id="suTo" dir="ltr"></b><span data-t="su_step2_b"></span></p>
+        <input id="suCodeInput" class="lw-input lw-code" inputmode="numeric" autocomplete="one-time-code" dir="ltr" data-t-ph="code_ph">
+        <div class="lw-row">
+          <button class="btn" id="suCodeGo" type="button" data-t="verify"></button>
+          <button class="btn ghost" id="suCodeBack" type="button" data-t="change_email"></button>
+        </div>
+      </div>
+
+      <div id="suDone" style="display:none">
+        <p class="su-done" data-t="su_saved"></p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/i18n.js"></script>
+<script src="js/content.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/data.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/signup.js"></script>
+</body>
+</html>
