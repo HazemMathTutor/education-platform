@@ -25,12 +25,7 @@ window.CONTENT = {
     },
     primary: { ar: "شوف الكورسات", en: "Browse courses" },
     secondary: { ar: "إزاي المنصة بتشتغل", en: "How it works" },
-    image: "images/hero.svg",
-    stats: [
-      { value: "3", label: { ar: "صفوف دراسية", en: "grade levels" } },
-      { value: "6", label: { ar: "مواد", en: "subjects" } },
-      { value: "24/7", label: { ar: "متاحة دايمًا", en: "always open" } }
-    ]
+    image: "images/hero.svg"
   },
   login: {
     title: { ar: "دخول / حساب جديد", en: "Log in / Sign up" },
@@ -49,7 +44,7 @@ window.CONTENT = {
       title: { ar: "نقاطك وتقدمك محفوظين", en: "Your points and progress are saved" },
       text: { ar: "سجّل دخولك من أي جهاز وكمّل من حيث ما وقفت.", en: "Sign in on any device and continue where you stopped." },
       cta: { ar: "اعمل حساب", en: "Create an account" },
-      url: "#login", image: ""
+      url: "signup.html", image: ""
     },
     {
       id: "b3", tone: "plum", icon: "books",
@@ -88,6 +83,16 @@ window.CONTENT = {
     title: { ar: "جاهز تبدأ؟", en: "Ready to start?" },
     text: { ar: "سجّل بإيميلك، وهنبعتلك كود دخول على طول.", en: "Sign in with your email and we'll send you a login code right away." },
     button: { ar: "اعمل حساب / دخول", en: "Sign up / Log in" }
+  },
+  genie: {
+    enabled: true,
+    delay_seconds: 7,
+    cooldown_minutes: 20,
+    auto_hide_seconds: 40,
+    title: { ar: "محتاج حساب؟", en: "Need an account?" },
+    text: { ar: "ادخل لو عندك حساب، أو اعمل حساب جديد في دقيقة واحدة.", en: "Log in if you already have one, or create a new account in a minute." },
+    login: { ar: "تسجيل الدخول", en: "Log in" },
+    signup: { ar: "مستخدم جديد", en: "New user" }
   },
   footer: {
     about: {
