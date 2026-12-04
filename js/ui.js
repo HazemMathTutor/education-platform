@@ -263,6 +263,13 @@
     LW.user = r.user; LW.step = "email"; LW.code = "";
     refresh();
     document.dispatchEvent(new CustomEvent("loginchange"));
+    // A student who has not filled the signup form yet goes there once.
+    if (window.Profile && window.Profile.isComplete) {
+      try {
+        const p = await Profile.get();
+        if (!Profile.isComplete(p)) { location.href = "signup.html?complete=1"; return; }
+      } catch (e) {}
+    }
   }
 
   async function initLogin() {
