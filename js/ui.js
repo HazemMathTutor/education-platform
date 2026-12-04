@@ -282,7 +282,15 @@
     });
   }
 
+  function renderTitle() {
+    const key = document.documentElement.getAttribute("data-title-key");
+    if (!key) return;
+    const brand = I18N.pick(C().brand);
+    document.title = I18N.t(key) + (brand ? " · " + brand : "");
+  }
+
   function renderAll() {
+    renderTitle();
     renderTopbar();
     renderBrand();
     renderNav();
