@@ -17,3 +17,59 @@ create policy own_profile on profiles for all using (id=auth.uid()) with check (
 create policy own_progress on lesson_progress for all using (user_id=auth.uid()) with check (user_id=auth.uid());
 create policy own_attempts on checkpoint_attempts for all using (user_id=auth.uid()) with check (user_id=auth.uid());
 -- Note: paid-course access (subscriptions table + RLS on lessons) is intentionally left for the next step.
+
+-- ---------------------------------------------------------------------------
+-- Editable site content (promo home page, banners/ads, course images, footer).
+-- One row: id = 'site'. The public site only reads it; the dashboard writes it.
+-- The site falls back to js/content.js defaults for any key that is missing here.
+-- ---------------------------------------------------------------------------
+create table if not exists public.site_settings(
+  id text primary key default 'site',
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.site_settings enable row level security;
+
+drop policy if exists site_settings_public_read on public.site_settings;
+create policy site_settings_public_read on public.site_settings for select using (true);
+
+-- Only the owner's account can change the copy (the dashboard signs in with it).
+drop policy if exists site_settings_owner_write on public.site_settings;
+create policy site_settings_owner_write on public.site_settings for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'hazem.hassan.math@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'hazem.hassan.math@gmail.com');
+
+-- Keep updated_at fresh.
+create or replace function public.touch_site_settings() returns trigger language plpgsql as $$
+begin new.updated_at = now(); return new; end $$;
+drop trigger if exists site_settings_touch on public.site_settings;
+create trigger site_settings_touch before update on public.site_settings
+  for each row execute function public.touch_site_settings();
+
+-- ---------------------------------------------------------------------------
+-- Student profile fields collected at sign-up: full name, grade (1-3),
+-- track (عام = 'general', لغات = 'languages'), governorate, student mobile,
+-- parent mobile, school, gender. Phones are stored as +20XXXXXXXXXX.
+-- Safe to re-run.
+-- ---------------------------------------------------------------------------
+alter table public.profiles add column if not exists email text;
+alter table public.profiles add column if not exists track text;
+alter table public.profiles add column if not exists governorate text;
+alter table public.profiles add column if not exists phone text;
+alter table public.profiles add column if not exists parent_phone text;
+alter table public.profiles add column if not exists school text;
+alter table public.profiles add column if not exists gender text;
+alter table public.profiles add column if not exists updated_at timestamptz default now();
+
+do $$ begin
+  alter table public.profiles add constraint profiles_track_chk check (track in ('general','languages'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.profiles add constraint profiles_gender_chk check (gender in ('male','female'));
+exception when duplicate_object then null; end $$;
+
+alter table public.profiles enable row level security;
+drop policy if exists profiles_own_read on public.profiles;
+create policy profiles_own_read on public.profiles for select to authenticated using (id = auth.uid());
+drop policy if exists profiles_own_write on public.profiles;
+create policy profiles_own_write on public.profiles for all to authenticated using (id = auth.uid()) with check (id = auth.uid());
