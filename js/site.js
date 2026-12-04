@@ -63,21 +63,6 @@
     row.appendChild(a2);
     box.appendChild(row);
 
-    if (H.stats && H.stats.length) {
-      const stats = div("stats");
-      H.stats.forEach(function (s) {
-        const item = div("stat");
-        const v = div("stat-v");
-        txt(v, I18N.pick(s.value));
-        const l = div("stat-l");
-        txt(l, I18N.pick(s.label));
-        item.appendChild(v);
-        item.appendChild(l);
-        stats.appendChild(item);
-      });
-      box.appendChild(stats);
-    }
-
     const hero = document.getElementById("hero");
     if (hero && H.image) {
       const abs = new URL(H.image, location.href).href;
@@ -94,7 +79,10 @@
       card.className = "banner tone-" + (b.tone || "teal");
       if (b.image) card.style.backgroundImage = 'linear-gradient(0deg, rgba(6,32,30,.72), rgba(6,32,30,.28)), url("' + b.image + '")';
       if (b.url) {
-        card.addEventListener("click", function () { location.hash = b.url.replace(/^.*#/, "#"); });
+        card.addEventListener("click", function () {
+          if (b.url.charAt(0) === "#") location.hash = b.url;
+          else location.href = b.url;
+        });
         card.tabIndex = 0;
         card.setAttribute("role", "link");
       }
@@ -290,7 +278,7 @@
     txt(p, I18N.pick(X.text));
     const a = document.createElement("a");
     a.className = "btn alt";
-    a.href = "#login";
+    a.href = "signup.html";
     txt(a, I18N.pick(X.button));
     host.appendChild(h2);
     host.appendChild(p);
