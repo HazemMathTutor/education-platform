@@ -73,12 +73,12 @@
     return I18N.pick(window.Grades.label({ level: c.grade, system: c.system || null, track: c.track || null }));
   }
 
-  function copyRow(labelText, value) {
+  function copyRow(labelText, value, copyable) {
     const row = el("div", "pay-row");
     row.appendChild(el("span", "pay-k", labelText));
     const v = el("span", "pay-v");
-    v.appendChild(el("b", "mono", value));
-    if (value) {
+    v.appendChild(el("b", copyable ? "mono" : "demo-val", value));
+    if (copyable && value) {
       const c = el("button", "copybtn", I18N.t("pay_copy"));
       c.type = "button";
       c.onclick = function () {
@@ -89,6 +89,39 @@
     }
     row.appendChild(v);
     return row;
+  }
+
+  // The demo banner: says out loud that no money moves, and hands over a fake reference.
+  function simBlock() {
+    const box = el("div", "pay-sim");
+    const head = el("div", "pay-sim-head");
+    head.appendChild(el("span", "pay-sim-badge", I18N.t("pay_sim_badge")));
+    head.appendChild(el("h4", "", I18N.t("pay_sim_title")));
+    box.appendChild(head);
+    box.appendChild(el("p", "pay-sim-body", I18N.t("pay_sim_body")));
+    const row = el("div", "pay-sim-ref");
+    row.appendChild(el("span", "pay-k", I18N.t("pay_sim_ref")));
+    row.appendChild(el("b", "mono simref", Pay.simRef()));
+    box.appendChild(row);
+    const b = el("button", "btn sm", I18N.t("pay_sim_use"));
+    b.type = "button";
+    b.onclick = function () {
+      const f = $("payRef");
+      if (f) { f.value = Pay.simRef(); f.focus(); }
+      b.textContent = I18N.t("pay_sim_used");
+      setTimeout(function () { b.textContent = I18N.t("pay_sim_use"); }, 1600);
+    };
+    box.appendChild(b);
+    box.appendChild(el("p", "pay-sim-steps", I18N.t("pay_sim_steps")));
+    return box;
+  }
+
+  function applyIntro() {
+    const live = Pay.live();
+    const p = document.querySelector('[data-t="pay_intro"]');
+    if (p) p.textContent = I18N.t(live ? "pay_intro" : "pay_intro_demo");
+    const tn = $("payTest");
+    if (tn) tn.style.display = live ? "none" : "";
   }
 
   function summary() {
@@ -120,23 +153,27 @@
   function instructions() {
     const c = Pay.settings();
     const amount = Pay.money(Pay.price(course));
+    const live = Pay.live();
+    const isIp = method === "instapay";
+    const det = (isIp ? c.instapay : c.vodafone) || {};
+    const real = isIp ? (det.handle || "") : (det.number || "");
     const box = el("div", "pay-instr");
-    if (method === "instapay") {
-      const ip = c.instapay || {};
-      box.appendChild(el("h4", "", I18N.t("pay_instapay")));
-      box.appendChild(el("p", "pay-transfer", I18N.t("pay_transfer_amount", { amount: amount })));
-      box.appendChild(copyRow(I18N.t("pay_ipa"), ip.handle || ""));
-      box.appendChild(copyRow(I18N.t("pay_account_name"), I18N.pick(ip.name)));
-      box.appendChild(el("p", "pay-steps", I18N.t("pay_instapay_steps", { amount: amount, code: profile.student_code || "" })));
-      box.appendChild(el("p", "pay-tip", I18N.t("pay_instapay_note")));
+    box.appendChild(el("h4", "", I18N.t(isIp ? "pay_instapay" : "pay_vodafone")));
+    box.appendChild(el("p", "pay-transfer", I18N.t("pay_transfer_amount", { amount: amount })));
+    if (live && real) {
+      box.appendChild(copyRow(I18N.t(isIp ? "pay_ipa" : "pay_vf_number"), real, true));
+      box.appendChild(copyRow(I18N.t("pay_account_name"), I18N.pick(det.name), false));
+      if (isIp) {
+        box.appendChild(el("p", "pay-steps", I18N.t("pay_instapay_steps", { amount: amount, code: profile.student_code || "" })));
+        box.appendChild(el("p", "pay-tip", I18N.t("pay_instapay_note")));
+      } else {
+        box.appendChild(el("p", "pay-steps", I18N.t("pay_vf_steps", { amount: amount, number: real })));
+        box.appendChild(el("p", "pay-tip", I18N.t("pay_vf_note")));
+      }
     } else {
-      const vf = c.vodafone || {};
-      box.appendChild(el("h4", "", I18N.t("pay_vodafone")));
-      box.appendChild(el("p", "pay-transfer", I18N.t("pay_transfer_amount", { amount: amount })));
-      box.appendChild(copyRow(I18N.t("pay_vf_number"), vf.number || ""));
-      box.appendChild(copyRow(I18N.t("pay_account_name"), I18N.pick(vf.name)));
-      box.appendChild(el("p", "pay-steps", I18N.t("pay_vf_steps", { amount: amount, number: vf.number || "" })));
-      box.appendChild(el("p", "pay-tip", I18N.t("pay_vf_note")));
+      // Demo mode: the label, not an address. No copy button, no send instructions.
+      box.appendChild(copyRow(I18N.t(isIp ? "pay_ipa" : "pay_vf_number"), Pay.demoLabel(method), false));
+      box.appendChild(el("p", "pay-tip", I18N.t(live ? "pay_live_missing" : "pay_demo_steps")));
     }
     return box;
   }
@@ -174,7 +211,7 @@
     const grid = el("div", "fgrid");
     grid.appendChild(field("payPayerName", I18N.t("pay_payer_name"), profile.full_name || ""));
     grid.appendChild(field("payPayerPhone", I18N.t("pay_payer_phone"), profile.phone || "", true));
-    grid.appendChild(field("payRef", I18N.t("pay_ref"), "", false, I18N.t("pay_ref_ph")));
+    grid.appendChild(field("payRef", I18N.t("pay_ref"), Pay.live() ? "" : Pay.simRef(), false, I18N.t("pay_ref_ph")));
     grid.appendChild(field("payNote", I18N.t("pay_note"), "", false, I18N.t("pay_note_ph")));
     f.appendChild(grid);
     const b = el("button", "btn block", I18N.t("pay_submit"));
@@ -187,6 +224,7 @@
   function render() {
     const host = $("payBody");
     if (!host) return;
+    applyIntro();
     host.innerHTML = "";
     if (sent) {
       const box = el("div", "pay-sent");
@@ -205,6 +243,7 @@
     }
     host.appendChild(summary());
     host.appendChild(studentLine());
+    if (!Pay.live()) host.appendChild(simBlock());
     host.appendChild(methods());
     host.appendChild(instructions());
     host.appendChild(form());
@@ -261,8 +300,7 @@
   async function boot() {
     await SiteContent.load();
     if (window.UI) UI.renderAll();
-    const c = Pay.settings();
-    if ($("payTest") && c.test_mode === false) $("payTest").style.display = "none";
+    applyIntro();
 
     course = Pay.courseById(courseId);
     if (!course) { err(I18N.t("not_found")); return; }
@@ -282,6 +320,7 @@
   }
 
   document.addEventListener("langchange", function () {
+    applyIntro();
     if (!course || !profile) return;
     if (sent) { render(); return; }
     render();
