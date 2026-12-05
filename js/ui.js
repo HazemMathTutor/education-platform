@@ -36,7 +36,14 @@
 
   function renderActions() {
     const b = document.getElementById("loginBtn");
-    if (b) b.textContent = I18N.pick((C().nav || {}).login) || I18N.t("nav_login");
+    if (!b) return;
+    if (LW.user) {
+      b.href = "account.html";
+      b.textContent = I18N.t("my_account");
+      return;
+    }
+    b.href = "login.html";
+    b.textContent = I18N.pick((C().nav || {}).login) || I18N.t("nav_login");
   }
 
   function renderFooter() {
@@ -109,7 +116,7 @@
   }
 
   // ---------- small login widget ----------
-  const LW = { step: "email", email: "", name: "", user: null, error: "", busy: false, mounted: false };
+  const LW = { step: "email", email: "", name: "", user: null, profile: null, error: "", busy: false, mounted: false };
 
   function field(input) { return input; }
 
@@ -124,18 +131,25 @@
 
     if (LW.user) {
       const u = LW.user;
-      const name = (u.user_metadata && u.user_metadata.full_name) || u.email || "";
+      const name = (LW.profile && LW.profile.full_name) || (u.user_metadata && u.user_metadata.full_name) || u.email || "";
       const hello = document.createElement("p");
       hello.className = "lw-hello";
-      hello.textContent = I18N.t("welcome", { name: name });
+      hello.appendChild(document.createTextNode(I18N.t("welcome", { name: name })));
+      if (LW.profile && LW.profile.student_code) {
+        const badge = document.createElement("span");
+        badge.className = "code-badge";
+        badge.textContent = LW.profile.student_code;
+        hello.appendChild(document.createTextNode(" "));
+        hello.appendChild(badge);
+      }
       box.appendChild(hello);
 
       const row = document.createElement("div");
       row.className = "lw-row";
       const mine = document.createElement("a");
       mine.className = "btn sm";
-      mine.href = "#courses";
-      mine.textContent = I18N.t("my_courses");
+      mine.href = "account.html";
+      mine.textContent = I18N.t("my_account");
       const out = document.createElement("button");
       out.className = "btn sm ghost";
       out.type = "button";
@@ -261,6 +275,7 @@
     LW.busy = false;
     if (r.error) { LW.error = I18N.t("bad_code"); refresh(); return; }
     LW.user = r.user; LW.step = "email"; LW.code = "";
+    if (window.Profile) { try { LW.profile = await Profile.get(); } catch (e) {} }
     refresh();
     document.dispatchEvent(new CustomEvent("loginchange"));
     // A student who has not filled the signup form yet goes there once.
@@ -276,9 +291,13 @@
     if (!document.querySelector("[data-login-widget]")) return;
     if (window.SB) {
       const u = await Auth.user();
-      if (u) { LW.user = u; }
+      if (u) {
+        LW.user = u;
+        if (window.Profile) { try { LW.profile = await Profile.get(); } catch (e) {} }
+      }
     }
     refresh();
+    renderActions();
   }
 
   function renderLangButtons() {
