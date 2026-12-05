@@ -30,9 +30,9 @@ There is no real payment yet. The whole journey is built so it can be switched o
 
 1. Every student gets a short unique **student code** (`HM-1001`, …) from the `profiles.student_code`
    column. It shows next to the name in the admin panel, on the student's account page and after sign-up.
-2. On `pay.html` the student picks a method, sees the transfer details (InstaPay address / Vodafone Cash
-   number, amount, and their code to put in the InstaPay notes), transfers the money themselves, then
-   submits the payer name, the phone used and the transaction reference.
+2. On `pay.html` the student picks a method. While `pay.live` is off the page shows a big "محاكاة: مفيش فلوس بتتحول"
+   banner with a demo reference, a non-routable label instead of the InstaPay address / Vodafone number,
+   and no copy buttons, so nobody can send money to a placeholder. The form is still filled and submitted.
 3. That writes a row in `payment_requests` with `status = 'pending'`.
 4. In `admin.html` the owner searches by student code or name, matches the transfer and taps
    **فعّل الكورس**. The database function inserts the `enrollments` row, and the course unlocks on the
@@ -40,10 +40,14 @@ There is no real payment yet. The whole journey is built so it can be switched o
 5. **تفعيل يدوي** grants a course to a student without a request, for a transfer that arrived with no form.
 
 Settings (edit `js/content.js`, or override in the `site_settings` row):
-- `pay.instapay.handle` / `pay.instapay.name` — the real InstaPay address (IPA).
-- `pay.vodafone.number` / `pay.vodafone.name` — the real Vodafone Cash number.
+- `pay.live` — **the only switch for real money.** `false` (default) = demo labels, no copy buttons, no
+  send instructions. `true` = the real address/number below are shown. It is read from `js/content.js`
+  only, so the dashboard copy cannot turn it on by itself.
+- `pay.instapay.handle` / `pay.instapay.name` — the real InstaPay address (IPA). Empty until filled in.
+- `pay.vodafone.number` / `pay.vodafone.name` — the real Vodafone Cash number. Empty until filled in.
+- `pay.demo.instapay_label` / `pay.demo.vodafone_label` — the labels shown instead while `live` is off.
 - `pay.price_default` and `pay.prices` (`{ c1: 200 }` per course).
-- `pay.test_mode` — shows the "no real payment" banner; set it to `false` when payments go live.
+- `pay.test_mode` — shows the small "no real payment" note under the title.
 
 Run `supabase/payments.sql` once in the Supabase SQL editor. It adds the student code, the `admins`
 table, `payment_requests`, `enrollments`, and the `is_admin()` / `approve_payment()` /
