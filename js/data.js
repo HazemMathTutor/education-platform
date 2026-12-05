@@ -82,7 +82,7 @@ window.COURSES = [
         id: "l1", title: { ar: "مقدمة في الحركة", en: "Introduction to motion" },
         provider: "youtube", video_ref: "M7lc1UVf-VE", duration: 90,
         checkpoints: [
-          { at: 20, q: { ar: "إذا تحرك جسم بسرعة ثابتة، فإن عجلته تساوي:", en: "If a body moves at constant speed, its acceleration equals:" }, opts: [{ ar: "صفر", en: "Zero" }, { ar: "سرعة الجسم", en: "Its speed" }, { ar: "ضعف السرعة", en: "Twice its speed" }], correct: 0 },
+          { at: 20, q: { ar: "إذا تحرك جسم بسرعة ثابتة، فإن عجلته تساوي:", en: "If a body moves at constant speed, its acceleration equals:" }, opts: [{ ar: "صفر", en: "Zero" }, { ar: "سرعة الجسم", en: "Its speed" }, { ar: "ضعف السرعة", en: "Twice its speed" }], correct: 0, why: { ar: "لأن السرعة ثابتة مفيش تغير في السرعة، فالعجلة = صفر.", en: "Constant speed means the speed does not change, so acceleration is zero." } },
           { at: 55, q: { ar: "وحدة قياس السرعة في النظام الدولي:", en: "The SI unit of speed is:" }, opts: [{ ar: "كم/ساعة", en: "km/h" }, { ar: "متر/ثانية", en: "m/s" }, { ar: "متر/ثانية²", en: "m/s²" }], correct: 1 }
         ]
       },
