@@ -309,3 +309,68 @@ html[dir="rtl"] .genie-title{margin:0 0 2px 22px}
 .view-reset:hover{color:var(--brand-d)}
 a.subj-card{transition:transform .18s,box-shadow .18s,border-color .18s}
 a.subj-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:#d6cfc0}
+
+/* ---------- payment, account, admin ---------- */
+.test-note{margin:0 0 18px;padding:12px 14px;border-radius:14px;background:#fff6e6;border:1px solid #f0d6a8;color:#6b4409;font-size:13.5px;line-height:1.65}
+.pay-course{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;background:#fbfaf6;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.pay-course h3{margin:2px 0 4px;font-size:19px}
+.pay-amount{text-align:end;flex:0 0 auto}
+.pay-amount small{display:block;color:var(--muted);font-size:12.5px}
+.pay-amount b{font-size:21px;color:var(--brand-d)}
+.pay-student{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;margin-bottom:18px}
+.pay-k{color:var(--muted);font-size:13px;font-weight:700}
+.pay-v{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.code-badge{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;background:#e8f2f0;color:var(--brand-d);border:1px dashed #a9cdc7;border-radius:9px;padding:2px 9px;font-weight:800;letter-spacing:.6px;font-size:13px;white-space:nowrap}
+.code-badge.big{font-size:17px;padding:4px 12px}
+.pay-methods{margin-bottom:12px}
+.pay-methods h4,.pay-instr h4,.pay-form h4{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.pay-instr{background:#eef5f3;border:1px solid #d7e6e2;border-radius:16px;padding:16px 18px;margin-bottom:18px}
+.pay-instr h4{color:var(--brand-d);font-size:15px}
+.pay-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.pay-row .pay-v{font-size:15px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;unicode-bidi:embed}
+.copybtn{border:1px solid #a9cdc7;background:#fff;color:var(--brand-d);border-radius:8px;padding:2px 9px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.copybtn:hover{background:#e2f0ed}
+.pay-transfer{margin:8px 0;font-weight:700}
+.pay-steps{margin:10px 0 6px;font-size:14px;line-height:1.85}
+.pay-tip{margin:0;font-size:13px;color:#6b5a2c;background:#fff8e8;border-radius:10px;padding:8px 11px;line-height:1.7}
+.pay-form{margin-top:6px}
+.pay-sent{background:#f2f9f5;border:1px solid #cfe8db;border-radius:16px;padding:18px 20px}
+.pay-sent h3{margin:0 0 8px;font-size:18px;color:#1c6b41}
+.acct-card{background:#fbfaf6;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:20px}
+.acct-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.acct-card h3{margin:0 0 6px;font-size:20px}
+.acct-code{display:flex;align-items:center;gap:8px;margin:4px 0}
+.acct-sec{margin-top:22px}
+.acct-sec h4{margin:0 0 10px;font-size:15px;color:var(--muted)}
+.acct-list{display:grid;gap:10px}
+.acct-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;flex-wrap:wrap}
+.req-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.req-meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font-size:13px;margin-top:6px}
+.req-note{margin:8px 0 0;font-size:13px;color:#6b4409;background:#fff8e8;border-radius:9px;padding:6px 10px}
+.pill{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pill.pending{background:#fdf1d9;color:#7a4e07}
+.pill.approved{background:#e8f6ee;color:#1c6b41}
+.pill.rejected{background:#fdecef;color:#a51f34}
+.adm-stats{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 16px}
+.adm-stat{flex:1 1 120px;background:#fbfaf6;border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.adm-stat b{display:block;font-size:22px;color:var(--brand-d)}
+.adm-stat span{font-size:12.5px;color:var(--muted)}
+.adm-search{margin-bottom:14px}
+.adm-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.adm-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.adm-grant{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.adm-select{flex:1 1 200px;padding:9px 11px;border:2px solid var(--line);border-radius:11px;font-family:inherit;font-size:14px;background:#fdfcfa;color:var(--ink)}
+.reject-box{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.reject-box .lw-input{margin-bottom:8px}
+.consent{display:flex;align-items:flex-start;gap:9px;font-size:13.5px;font-weight:600;color:var(--ink);margin-top:10px;line-height:1.6}
+.consent input{width:18px;height:18px;margin-top:2px;flex:0 0 auto}
+.su-code{margin-top:14px;background:#f2f9f5;border:1px solid #cfe8db;border-radius:14px;padding:14px 16px;text-align:center}
+.su-code .code-badge{font-size:18px;margin-inline-start:6px}
+.gate{background:#fbfaf6;border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center;width:100%}
+.gate h3{margin:0 0 8px;font-size:19px}
+.gate p{color:var(--muted);font-size:14px;margin:0 auto 16px;max-width:520px}
+.gate .lw-row{justify-content:center}
+.gate .btn{flex:0 0 auto}
+.player-locked{background:#fbfaf6;aspect-ratio:auto;min-height:300px;display:grid;place-items:center;padding:16px;box-shadow:none}
+@media(max-width:640px){.pay-course{flex-direction:column}.pay-amount{text-align:start}.acct-row{flex-direction:column;align-items:flex-start}}
