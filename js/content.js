@@ -16,6 +16,44 @@ window.CONTENT = {
     how: { ar: "إزاي بتشتغل", en: "How it works" },
     login: { ar: "دخول", en: "Log in" }
   },
+  // Grades: first secondary on its own, then two systems (ثانوية عامة / بكالوريا).
+  // Second and third secondary are inside a system, and each system has its own tracks.
+  grades: {
+    first: { id: "first", level: 1, name: { ar: "أولى ثانوي", en: "First secondary" } },
+    levels: [
+      { level: 2, name: { ar: "تانية ثانوي", en: "Second secondary" } },
+      { level: 3, name: { ar: "تالتة ثانوي", en: "Third secondary" } }
+    ],
+    systems: [
+      {
+        id: "general",
+        name: { ar: "ثانوية عامة", en: "General secondary" },
+        tracks: [
+          { id: "sci_bio", name: { ar: "علمي علوم", en: "Science (Biology)" } },
+          { id: "sci_math", name: { ar: "علمي رياضة", en: "Science (Mathematics)" } },
+          { id: "literary", name: { ar: "أدبي", en: "Literary" } }
+        ],
+        grades: [
+          { id: "general-2", level: 2, name: { ar: "تانية ثانوي", en: "Second secondary" } },
+          { id: "general-3", level: 3, name: { ar: "تالتة ثانوي", en: "Third secondary" } }
+        ]
+      },
+      {
+        id: "bac",
+        name: { ar: "بكالوريا", en: "Baccalaureate" },
+        tracks: [
+          { id: "arts", name: { ar: "آداب وفنون", en: "Arts and humanities" } },
+          { id: "medicine", name: { ar: "طب", en: "Medicine" } },
+          { id: "engineering", name: { ar: "هندسة", en: "Engineering" } },
+          { id: "business", name: { ar: "تجاري", en: "Business" } }
+        ],
+        grades: [
+          { id: "bac-2", level: 2, name: { ar: "تانية بكالوريا", en: "Second baccalaureate" } },
+          { id: "bac-3", level: 3, name: { ar: "تالتة بكالوريا", en: "Third baccalaureate" } }
+        ]
+      }
+    ]
+  },
   hero: {
     badge: { ar: "شرح تفاعلي للثانوية العامة", en: "Interactive secondary-school lessons" },
     title: { ar: "اتعلم صح، وافهم قبل ما تكمّل", en: "Learn it right. Understand it before you move on." },
@@ -60,6 +98,13 @@ window.CONTENT = {
     // Leave empty to build the cards from the course list (js/data.js).
     // The dashboard can fill this to control titles, images and order.
     items: []
+  },
+  // Subjects strip: the counts are worked out from the course list (js/data.js).
+  // `counts` lets the dashboard override a number per subject, e.g. { math: { courses: 12, teachers: 4 } }.
+  subjects: {
+    title: { ar: "المواد الدراسية", en: "Subjects" },
+    subtitle: { ar: "كل مادة وعدد المدرسين والكورسات المتاحة فيها.", en: "Every subject, with its teachers and available courses." },
+    counts: {}
   },
   why: {
     title: { ar: "ليه منصتنا", en: "Why our platform" },
