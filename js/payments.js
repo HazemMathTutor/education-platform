@@ -5,6 +5,7 @@
 (function () {
   function sb() { return window.SB; }
   function cfg() { return (window.CONTENT && window.CONTENT.pay) || {}; }
+  let simRef = null;
 
   function courseById(id) {
     const list = window.COURSES || [];
@@ -19,6 +20,32 @@
   window.Pay = {
     settings: cfg,
     courseById: courseById,
+
+    // Real pay details show only when the code flag pay.live is true. It is read
+    // from the defaults in js/content.js, not the dashboard copy, so a stray
+    // edit in site_settings cannot switch real money on.
+    live: function () {
+      const d = (window.SiteContent && window.SiteContent.defaults) || window.CONTENT || {};
+      return !!(d.pay && d.pay.live === true);
+    },
+
+    // The non-routable label shown in place of the address or number.
+    demoLabel: function (method) {
+      const d = cfg().demo || {};
+      const l = method === "vodafone_cash" ? d.vodafone_label : d.instapay_label;
+      return I18N.pick(l || { ar: "عنوان تجريبي - لا ترسل أي مبلغ", en: "Demo address - do not send money" });
+    },
+
+    // One fake reference per page load, so the rehearsal has something to submit.
+    simRef: function () {
+      if (!simRef) {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let s = "";
+        for (let i = 0; i < 6; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+        simRef = "SIM-" + s;
+      }
+      return simRef;
+    },
 
     price: function (course) {
       const c = cfg();
