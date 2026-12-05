@@ -103,6 +103,7 @@ create policy enrollments_read_own on public.enrollments for select to authentic
   using (user_id = auth.uid() or public.is_admin());
 
 -- ---------- admin actions ----------
+drop function if exists public.approve_payment(uuid);
 create or replace function public.approve_payment(p_request uuid)
 returns text
 language plpgsql security definer set search_path = public as $$
