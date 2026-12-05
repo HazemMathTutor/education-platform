@@ -127,6 +127,8 @@
     if (withEmail) {
       const em = val("email");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return I18N.t("err_email");
+      const consent = document.getElementById("suConsent");
+      if (!consent || !consent.checked) return I18N.t("err_consent");
     }
     return "";
   }
@@ -135,6 +137,36 @@
     state.busy = on;
     const b = $("suGo");
     if (b) { b.disabled = on; b.textContent = on ? "…" : I18N.t(labelKey); }
+  }
+
+  // Show the student code right after the account is created, with a link onward.
+  async function showMyCode() {
+    const box = document.getElementById("suCodeBox");
+    if (!box) return false;
+    let p = null;
+    try { p = await Profile.get(); } catch (e) {}
+    if (!p || !p.student_code) return false;
+    const code = document.getElementById("suMyCode");
+    if (code) code.textContent = p.student_code;
+    box.style.display = "block";
+    if (!document.getElementById("suContinue")) {
+      const a = document.createElement("a");
+      a.id = "suContinue";
+      a.className = "btn";
+      a.href = "account.html";
+      a.style.marginTop = "12px";
+      a.textContent = I18N.t("acct_title");
+      box.appendChild(a);
+    }
+    return true;
+  }
+
+  async function finish() {
+    $("suForm").style.display = "none";
+    $("suCode").style.display = "none";
+    $("suDone").style.display = "block";
+    const shown = await showMyCode();
+    if (!shown) setTimeout(function () { location.href = "index.html"; }, 1400);
   }
 
   async function submitForm() {
@@ -149,9 +181,7 @@
       const r = await Profile.save(d);
       busy(false, "su_save");
       if (r.error) { err(I18N.t("su_save_failed") + " " + r.error.message); return; }
-      $("suDone").style.display = "block";
-      $("suForm").style.display = "none";
-      setTimeout(function () { location.href = "index.html"; }, 1200);
+      await finish();
       return;
     }
 
@@ -181,9 +211,7 @@
     if (r.error) { err(I18N.t("bad_code")); return; }
     const saved = await Profile.save(state.data);
     if (saved.error) console.warn("profile save:", saved.error.message);
-    $("suCode").style.display = "none";
-    $("suDone").style.display = "block";
-    setTimeout(function () { location.href = "index.html"; }, 1400);
+    await finish();
   }
 
   async function prefill() {
