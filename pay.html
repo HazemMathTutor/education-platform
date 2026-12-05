@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-title-key="pay_title">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الدفع</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="images/math.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="authpage">
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="logo" id="brand" href="index.html">منصتنا<b>.</b></a>
+    <div class="hdr-actions">
+      <button class="langbtn" data-lang-btn type="button">EN</button>
+      <a class="btn sm ghost" href="index.html" data-t="back_home"></a>
+    </div>
+  </div>
+</header>
+
+<main class="auth-main">
+  <div class="wrap">
+    <div class="auth-card wide">
+      <h2 data-t="pay_title"></h2>
+      <p class="lw-note" data-t="pay_intro"></p>
+      <div class="test-note" id="payTest"><b data-t="pay_test"></b></div>
+
+      <div id="payBody"></div>
+
+      <div id="payGuest" style="display:none">
+        <h3 class="lw-title" data-t="pay_login_title"></h3>
+        <p class="lw-note" data-t="pay_login_body"></p>
+        <div data-login-widget></div>
+      </div>
+
+      <p class="form-err" id="payErr"></p>
+    </div>
+  </div>
+</main>
+
+<footer id="foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/i18n.js"></script>
+<script src="js/content.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/payments.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  const $ = function (id) { return document.getElementById(id); };
+  const qs = new URLSearchParams(location.search);
+  const courseId = qs.get("id") || "c1";
+  let course = null, profile = null, method = "instapay", busy = false, sent = null;
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function err(m) { const e = $("payErr"); if (e) e.textContent = m || ""; }
+
+  function gradeLabel(c) {
+    return I18N.pick(window.Grades.label({ level: c.grade, system: c.system || null, track: c.track || null }));
+  }
+
+  function copyRow(labelText, value) {
+    const row = el("div", "pay-row");
+    row.appendChild(el("span", "pay-k", labelText));
+    const v = el("span", "pay-v");
+    v.appendChild(el("b", "mono", value));
+    if (value) {
+      const c = el("button", "copybtn", I18N.t("pay_copy"));
+      c.type = "button";
+      c.onclick = function () {
+        const done = function () { c.textContent = I18N.t("pay_copied"); setTimeout(function () { c.textContent = I18N.t("pay_copy"); }, 1500); };
+        if (navigator.clipboard) navigator.clipboard.writeText(value).then(done, function () {});
+      };
+      v.appendChild(c);
+    }
+    row.appendChild(v);
+    return row;
+  }
+
+  function summary() {
+    const box = el("div", "pay-course");
+    const left = el("div");
+    const gl = gradeLabel(course);
+    if (gl) left.appendChild(el("span", "card-grade", gl));
+    left.appendChild(el("h3", "", I18N.pick(course.title)));
+    const subj = (window.SUBJECTS || []).find(function (s) { return s.id === course.subject; });
+    left.appendChild(el("p", "meta", subj ? I18N.pick(subj.name) : ""));
+    const right = el("div", "pay-amount");
+    right.appendChild(el("small", "", I18N.t("pay_price")));
+    right.appendChild(el("b", "", Pay.money(Pay.price(course))));
+    box.appendChild(left);
+    box.appendChild(right);
+    return box;
+  }
+
+  function studentLine() {
+    const row = el("div", "pay-student");
+    row.appendChild(el("span", "pay-k", I18N.t("pay_student")));
+    const v = el("span", "pay-v");
+    v.appendChild(el("b", "", profile.full_name || ""));
+    v.appendChild(el("span", "code-badge", profile.student_code || ""));
+    row.appendChild(v);
+    return row;
+  }
+
+  function instructions() {
+    const c = Pay.settings();
+    const amount = Pay.money(Pay.price(course));
+    const box = el("div", "pay-instr");
+    if (method === "instapay") {
+      const ip = c.instapay || {};
+      box.appendChild(el("h4", "", I18N.t("pay_instapay")));
+      box.appendChild(el("p", "pay-transfer", I18N.t("pay_transfer_amount", { amount: amount })));
+      box.appendChild(copyRow(I18N.t("pay_ipa"), ip.handle || ""));
+      box.appendChild(copyRow(I18N.t("pay_account_name"), I18N.pick(ip.name)));
+      box.appendChild(el("p", "pay-steps", I18N.t("pay_instapay_steps", { amount: amount, code: profile.student_code || "" })));
+      box.appendChild(el("p", "pay-tip", I18N.t("pay_instapay_note")));
+    } else {
+      const vf = c.vodafone || {};
+      box.appendChild(el("h4", "", I18N.t("pay_vodafone")));
+      box.appendChild(el("p", "pay-transfer", I18N.t("pay_transfer_amount", { amount: amount })));
+      box.appendChild(copyRow(I18N.t("pay_vf_number"), vf.number || ""));
+      box.appendChild(copyRow(I18N.t("pay_account_name"), I18N.pick(vf.name)));
+      box.appendChild(el("p", "pay-steps", I18N.t("pay_vf_steps", { amount: amount, number: vf.number || "" })));
+      box.appendChild(el("p", "pay-tip", I18N.t("pay_vf_note")));
+    }
+    return box;
+  }
+
+  function methods() {
+    const box = el("div", "pay-methods");
+    box.appendChild(el("h4", "", I18N.t("pay_method")));
+    const seg = el("div", "seg");
+    [["instapay", I18N.t("pay_instapay")], ["vodafone_cash", I18N.t("pay_vodafone")]].forEach(function (pair) {
+      const b = el("button", "segbtn" + (method === pair[0] ? " on" : ""), pair[1]);
+      b.type = "button";
+      b.onclick = function () { method = pair[0]; render(); };
+      seg.appendChild(b);
+    });
+    box.appendChild(seg);
+    return box;
+  }
+
+  function field(id, label, value, tel, ph) {
+    const l = el("label", "fld");
+    l.appendChild(el("span", "", label));
+    const i = document.createElement("input");
+    i.id = id;
+    if (value) i.value = value;
+    if (ph) i.placeholder = ph;
+    if (tel) { i.inputMode = "tel"; i.dir = "ltr"; }
+    l.appendChild(i);
+    return l;
+  }
+
+  function form() {
+    const f = el("form", "pay-form");
+    f.appendChild(el("h4", "", I18N.t("pay_form_title")));
+    f.appendChild(el("p", "lw-note", I18N.t("pay_form_hint")));
+    const grid = el("div", "fgrid");
+    grid.appendChild(field("payPayerName", I18N.t("pay_payer_name"), profile.full_name || ""));
+    grid.appendChild(field("payPayerPhone", I18N.t("pay_payer_phone"), profile.phone || "", true));
+    grid.appendChild(field("payRef", I18N.t("pay_ref"), "", false, I18N.t("pay_ref_ph")));
+    grid.appendChild(field("payNote", I18N.t("pay_note"), "", false, I18N.t("pay_note_ph")));
+    f.appendChild(grid);
+    const b = el("button", "btn block", I18N.t("pay_submit"));
+    b.type = "submit";
+    f.onsubmit = function (e) { e.preventDefault(); submit(); };
+    f.appendChild(b);
+    return f;
+  }
+
+  function render() {
+    const host = $("payBody");
+    if (!host) return;
+    host.innerHTML = "";
+    if (sent) {
+      const box = el("div", "pay-sent");
+      box.appendChild(el("h3", "", I18N.t("pay_sent_title")));
+      box.appendChild(el("p", "", I18N.t("pay_sent_body", { id: String(sent.id || "").slice(0, 8).toUpperCase() })));
+      const row = el("div", "lw-row");
+      const a1 = el("a", "btn", I18N.t("pay_go_account"));
+      a1.href = "account.html";
+      const a2 = el("a", "btn ghost", I18N.t("pay_go_course"));
+      a2.href = "course.html?id=" + course.id;
+      row.appendChild(a1);
+      row.appendChild(a2);
+      box.appendChild(row);
+      host.appendChild(box);
+      return;
+    }
+    host.appendChild(summary());
+    host.appendChild(studentLine());
+    host.appendChild(methods());
+    host.appendChild(instructions());
+    host.appendChild(form());
+  }
+
+  function renderEnrolled() {
+    const host = $("payBody");
+    host.innerHTML = "";
+    const box = el("div", "pay-sent");
+    box.appendChild(el("h3", "", I18N.t("pay_already")));
+    const row = el("div", "lw-row");
+    const a = el("a", "btn", I18N.t("pay_go_course"));
+    a.href = "course.html?id=" + course.id;
+    const b = el("a", "btn ghost", I18N.t("pay_go_account"));
+    b.href = "account.html";
+    row.appendChild(a);
+    row.appendChild(b);
+    box.appendChild(row);
+    host.appendChild(box);
+  }
+
+  async function submit() {
+    if (busy) return;
+    err("");
+    const name = String($("payPayerName").value || "").trim();
+    const phone = String($("payPayerPhone").value || "").trim();
+    const ref = String($("payRef").value || "").trim();
+    const note = String($("payNote").value || "").trim();
+    if (!name) { err(I18N.t("pay_err_name")); return; }
+    if (!Profile.normalizePhone(phone)) { err(I18N.t("pay_err_phone")); return; }
+    if (!ref) { err(I18N.t("pay_err_ref")); return; }
+
+    busy = true;
+    const btn = document.querySelector("#payBody button[type=submit]");
+    if (btn) { btn.disabled = true; btn.textContent = "…"; }
+    const r = await Pay.createRequest({
+      course_id: course.id,
+      course_title: I18N.pick(course.title),
+      method: method,
+      amount: Pay.price(course),
+      payer_name: name,
+      payer_phone: phone,
+      reference: ref,
+      note: note
+    });
+    busy = false;
+    if (btn) { btn.disabled = false; btn.textContent = I18N.t("pay_submit"); }
+    if (r.error) { err(I18N.t("pay_err_save") + " " + (r.error.message || "")); return; }
+    sent = r.data || {};
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function boot() {
+    await SiteContent.load();
+    if (window.UI) UI.renderAll();
+    const c = Pay.settings();
+    if ($("payTest") && c.test_mode === false) $("payTest").style.display = "none";
+
+    course = Pay.courseById(courseId);
+    if (!course) { err(I18N.t("not_found")); return; }
+
+    const user = await Auth.user();
+    if (!user) {
+      $("payGuest").style.display = "block";
+      $("payBody").innerHTML = "";
+      return;
+    }
+    profile = await Pay.profile();
+    if (!profile || !profile.student_code) { location.replace("signup.html?complete=1"); return; }
+
+    const state = await Pay.enrollmentState(course.id);
+    if (state === true) { renderEnrolled(); return; }
+    render();
+  }
+
+  document.addEventListener("langchange", function () {
+    if (!course || !profile) return;
+    if (sent) { render(); return; }
+    render();
+  });
+  document.addEventListener("loginchange", function () { boot(); });
+  document.addEventListener("DOMContentLoaded", boot);
+})();
+</script>
+</body>
+</html>
