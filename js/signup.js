@@ -4,44 +4,74 @@
   const $ = function (id) { return document.getElementById(id); };
   const qs = new URLSearchParams(location.search);
   const completeMode = qs.get("complete") === "1";
-  const state = { step: "form", busy: false, email: "", code: "", track: "general" };
+  // system: general (ثانوية عامة) or bac (بكالوريا); spec: the track inside that system.
+  const state = { step: "form", busy: false, email: "", code: "", track: "general", system: "general", spec: "" };
 
   function val(id) { const el = $(id); return el ? String(el.value || "").trim() : ""; }
   function err(msg) { const e = $("suErr"); if (e) e.textContent = msg || ""; }
+  function level() { const n = parseInt(val("grade"), 10); return isNaN(n) ? 1 : n; }
 
-  function fillSelects() {
+  function fillGrades() {
     const g = $("grade");
-    if (g) {
-      g.innerHTML = "";
-      (window.GRADES || []).forEach(function (x, i) {
-        const o = document.createElement("option");
-        o.value = String(i + 1);
-        o.textContent = I18N.pick(x);
-        g.appendChild(o);
-      });
-    }
+    if (!g) return;
+    const keep = g.value;
+    g.innerHTML = "";
+    window.Grades.levels().forEach(function (l) {
+      const o = document.createElement("option");
+      o.value = String(l.level);
+      o.textContent = I18N.pick(l.name);
+      g.appendChild(o);
+    });
+    if (keep) g.value = keep;
+  }
+
+  function fillGovs() {
     const gov = $("governorate");
-    if (gov) {
-      gov.innerHTML = "";
-      (window.GOVERNORATES || []).forEach(function (x) {
-        const o = document.createElement("option");
-        o.value = x.id;
-        o.textContent = I18N.pick(x.name);
-        gov.appendChild(o);
-      });
-    }
+    if (!gov) return;
+    const keep = gov.value;
+    gov.innerHTML = "";
+    (window.GOVERNORATES || []).forEach(function (x) {
+      const o = document.createElement("option");
+      o.value = x.id;
+      o.textContent = I18N.pick(x.name);
+      gov.appendChild(o);
+    });
+    if (keep) gov.value = keep;
+  }
+
+  function fillGender() {
     const gen = $("gender");
-    if (gen) {
-      const keep = gen.value;
-      gen.innerHTML = "";
-      [[ "", I18N.t("f_optional") ], [ "male", I18N.t("f_gender_m") ], [ "female", I18N.t("f_gender_f") ]].forEach(function (pair) {
-        const o = document.createElement("option");
-        o.value = pair[0];
-        o.textContent = pair[1];
-        gen.appendChild(o);
-      });
-      gen.value = keep || "";
-    }
+    if (!gen) return;
+    const keep = gen.value;
+    gen.innerHTML = "";
+    [["", I18N.t("f_optional")], ["male", I18N.t("f_gender_m")], ["female", I18N.t("f_gender_f")]].forEach(function (pair) {
+      const o = document.createElement("option");
+      o.value = pair[0];
+      o.textContent = pair[1];
+      gen.appendChild(o);
+    });
+    gen.value = keep || "";
+  }
+
+  // The specialization list depends on the system: general secondary has علمي/أدبي,
+  // baccalaureate has its four tracks.
+  function fillSpec() {
+    const sel = $("specialization");
+    if (!sel) return;
+    const list = window.Grades.tracks(state.system);
+    sel.innerHTML = "";
+    const pick = document.createElement("option");
+    pick.value = "";
+    pick.textContent = I18N.t("f_spec_pick");
+    sel.appendChild(pick);
+    list.forEach(function (t) {
+      const o = document.createElement("option");
+      o.value = t.id;
+      o.textContent = I18N.pick(t.name);
+      sel.appendChild(o);
+    });
+    if (state.spec && list.some(function (t) { return t.id === state.spec; })) sel.value = state.spec;
+    state.spec = sel.value || "";
   }
 
   function paintTrack() {
@@ -50,17 +80,35 @@
     });
   }
 
-  function wireTrack() {
-    document.querySelectorAll("[data-track]").forEach(function (b) {
-      b.onclick = function (e) { e.preventDefault(); state.track = b.dataset.track; paintTrack(); };
+  function paintSystem() {
+    document.querySelectorAll("[data-system]").forEach(function (b) {
+      b.classList.toggle("on", b.dataset.system === state.system);
     });
   }
 
+  // First secondary has no system and no track. Second and third pick a system, and the
+  // track inside it. نوع التعليم (عام / لغات) only applies to general secondary.
+  function syncFields() {
+    const lvl = level();
+    const isFirst = lvl <= 1;
+    if (isFirst) state.system = "general";
+    const sysField = $("systemField"), specField = $("specField"), trackField = $("trackField");
+    if (sysField) sysField.style.display = isFirst ? "none" : "";
+    if (specField) specField.style.display = isFirst ? "none" : "";
+    if (trackField) trackField.style.display = state.system === "bac" ? "none" : "";
+    fillSpec();
+    paintSystem();
+    paintTrack();
+  }
+
   function collect() {
+    const lvl = level();
     return {
       full_name: val("full_name"),
-      grade: val("grade") ? parseInt(val("grade"), 10) : null,
-      track: state.track,
+      grade: lvl,
+      system: lvl > 1 ? state.system : "general",
+      specialization: lvl > 1 ? state.spec : "",
+      track: state.system === "bac" ? "" : state.track,
       governorate: val("governorate"),
       phone: val("phone"),
       parent_phone: val("parent_phone"),
@@ -72,6 +120,7 @@
   function validate(d, withEmail) {
     if (!d.full_name) return I18N.t("err_name");
     if (d.grade == null) return I18N.t("err_grade");
+    if (d.grade > 1 && !d.specialization) return I18N.t("err_spec");
     if (!d.governorate) return I18N.t("err_gov");
     if (!Profile.normalizePhone(d.phone)) return I18N.t("err_phone");
     if (!Profile.normalizePhone(d.parent_phone)) return I18N.t("err_phone_parent");
@@ -142,12 +191,16 @@
     if (!p) return;
     if ($("full_name")) $("full_name").value = p.full_name || "";
     if (p.grade != null && $("grade")) $("grade").value = String(p.grade);
+    if (p.system) state.system = p.system;
+    if (p.specialization) state.spec = p.specialization;
+    if (p.track) state.track = p.track;
+    syncFields();
+    if (p.specialization && $("specialization")) { $("specialization").value = p.specialization; state.spec = p.specialization; }
     if (p.governorate && $("governorate")) $("governorate").value = p.governorate;
     if ($("phone")) $("phone").value = p.phone || "";
     if ($("parent_phone")) $("parent_phone").value = p.parent_phone || "";
     if ($("school")) $("school").value = p.school || "";
     if (p.gender && $("gender")) $("gender").value = p.gender;
-    if (p.track) { state.track = p.track; paintTrack(); }
     const u = await Auth.user();
     if (u && $("email")) { $("email").value = u.email || ""; }
   }
@@ -155,9 +208,24 @@
   async function boot() {
     await SiteContent.load();
     if (window.UI) UI.renderAll();
-    fillSelects();
-    wireTrack();
-    paintTrack();
+    fillGrades();
+    fillGovs();
+    fillGender();
+
+    document.querySelectorAll("[data-track]").forEach(function (b) {
+      b.onclick = function (e) { e.preventDefault(); state.track = b.dataset.track; paintTrack(); };
+    });
+    document.querySelectorAll("[data-system]").forEach(function (b) {
+      b.onclick = function (e) {
+        e.preventDefault();
+        state.system = b.dataset.system;
+        state.spec = "";
+        syncFields();
+      };
+    });
+    if ($("grade")) $("grade").onchange = function () { syncFields(); };
+    if ($("specialization")) $("specialization").onchange = function () { state.spec = val("specialization"); };
+    syncFields();
 
     if (completeMode) {
       const u = window.SB ? await Auth.user() : null;
@@ -187,8 +255,10 @@
   }
 
   document.addEventListener("langchange", function () {
-    fillSelects();
-    paintTrack();
+    fillGrades();
+    fillGovs();
+    fillGender();
+    syncFields();
     if (!state.busy) {
       const b = $("suGo");
       if (b) b.textContent = I18N.t(completeMode ? "su_save" : "su_continue");
