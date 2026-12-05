@@ -139,17 +139,26 @@ window.CONTENT = {
     login: { ar: "تسجيل الدخول", en: "Log in" },
     signup: { ar: "مستخدم جديد", en: "New user" }
   },
-  // Payment (simulated for now). The real InstaPay address and Vodafone Cash
-  // number go here (or in the site_settings row) before real payments start.
+  // Payment. Real money stays OFF until `live` is set to true in this file.
+  // While it is false the page shows the demo labels below and no copy
+  // buttons, so nobody can send money to a sample address. The flag is read
+  // from this file only: the dashboard copy cannot switch it on by itself.
   // prices: optional per-course override, e.g. { c1: 200 }.
   pay: {
     enabled: true,
+    live: false,
     test_mode: true,
     currency: { ar: "ج.م", en: "EGP" },
     price_default: 150,
     prices: {},
-    instapay: { handle: "hazem.hassan@instapay", name: { ar: "حازم حسن", en: "Hazem Hassan" } },
-    vodafone: { number: "01000000000", name: { ar: "حازم حسن", en: "Hazem Hassan" } }
+    // Real details. Fill these in only when live is turned on; empty means not set yet.
+    instapay: { handle: "", name: { ar: "حازم حسن", en: "Hazem Hassan" } },
+    vodafone: { number: "", name: { ar: "حازم حسن", en: "Hazem Hassan" } },
+    // Shown instead of the real details while live is false.
+    demo: {
+      instapay_label: { ar: "عنوان تجريبي - لا ترسل أي مبلغ", en: "Demo address - do not send money" },
+      vodafone_label: { ar: "رقم تجريبي - لا ترسل أي مبلغ", en: "Demo number - do not send money" }
+    }
   },
   footer: {
     about: {
