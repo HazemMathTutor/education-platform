@@ -70,6 +70,11 @@
             <input id="email" type="email" dir="ltr" autocomplete="email" placeholder="you@example.com">
           </label>
         </div>
+        <div class="test-note">
+          <b data-t="su_test_title"></b>
+          <p style="margin:6px 0 0" data-t="su_test_body"></p>
+          <label class="consent"><input type="checkbox" id="suConsent"><span data-t="su_consent"></span></label>
+        </div>
         <button class="btn block" id="suGo" type="button" data-t="su_continue"></button>
         <p class="switch"><span data-t="have_account"></span> <a href="login.html" data-t="login_short"></a></p>
       </form>
@@ -87,6 +92,11 @@
 
       <div id="suDone" style="display:none">
         <p class="su-done" data-t="su_saved"></p>
+        <div class="su-code" id="suCodeBox" style="display:none">
+          <span data-t="su_code_label"></span>
+          <b class="code-badge" id="suMyCode" dir="ltr"></b>
+          <p class="lw-note" style="margin:10px 0 0" data-t="su_code_hint"></p>
+        </div>
       </div>
     </div>
   </div>
