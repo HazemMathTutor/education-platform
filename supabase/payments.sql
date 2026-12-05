@@ -104,9 +104,10 @@ create policy enrollments_read_own on public.enrollments for select to authentic
 
 -- ---------- admin actions ----------
 create or replace function public.approve_payment(p_request uuid)
-returns table (course_id text, course_title text)
+returns text
 language plpgsql security definer set search_path = public as $$
-declare r public.payment_requests;
+declare
+  r public.payment_requests;
 begin
   if not public.is_admin() then
     raise exception 'not allowed';
@@ -128,7 +129,7 @@ begin
      set status = 'approved', reviewed_at = now(), reviewed_by = auth.jwt() ->> 'email'
    where id = r.id;
 
-  return query select r.course_id, r.course_title;
+  return r.course_id;
 end $$;
 
 create or replace function public.reject_payment(p_request uuid, p_note text default null)
