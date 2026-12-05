@@ -139,6 +139,18 @@ window.CONTENT = {
     login: { ar: "تسجيل الدخول", en: "Log in" },
     signup: { ar: "مستخدم جديد", en: "New user" }
   },
+  // Payment (simulated for now). The real InstaPay address and Vodafone Cash
+  // number go here (or in the site_settings row) before real payments start.
+  // prices: optional per-course override, e.g. { c1: 200 }.
+  pay: {
+    enabled: true,
+    test_mode: true,
+    currency: { ar: "ج.م", en: "EGP" },
+    price_default: 150,
+    prices: {},
+    instapay: { handle: "hazem.hassan@instapay", name: { ar: "حازم حسن", en: "Hazem Hassan" } },
+    vodafone: { number: "01000000000", name: { ar: "حازم حسن", en: "Hazem Hassan" } }
+  },
   footer: {
     about: {
       ar: "منصة شرح تفاعلي للثانوية العامة: فيديوهات بتسألك، ونقاط بتتابع تقدمك.",
