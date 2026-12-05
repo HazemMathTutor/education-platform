@@ -135,16 +135,85 @@ function ask(i) {
 }
 
 document.addEventListener("langchange", function () {
+  if (gateState) { renderGate(gateState); return; }
   drawCourseTitle();
   drawLessons(lastDone);
   if (active && activeIdx >= 0 && lesson) ask(activeIdx);
 });
+
+let gateState = null;
+
+// A course opens only when it is on the student's account. If the check itself
+// fails we let the lesson play as a preview rather than lock a paying student out.
+async function accessState() {
+  if (!window.Pay) return "open";
+  const s = await Pay.enrollmentState(course.id);
+  if (s === "guest") return "guest";
+  if (s === true) return "open";
+  if (s === null) return "preview";
+  return "locked";
+}
+
+function renderGate(state) {
+  gateState = state;
+  const P = document.getElementById("player");
+  if (!P) return;
+  Array.prototype.slice.call(P.children).forEach(function (c) { if (c.id !== "quiz") c.remove(); });
+  P.classList.add("player-locked");
+  const box = document.createElement("div");
+  box.className = "gate";
+  const h = document.createElement("h3");
+  h.textContent = I18N.t("pay_locked_title");
+  const p = document.createElement("p");
+  p.textContent = I18N.t("pay_locked_body");
+  const row = document.createElement("div");
+  row.className = "lw-row";
+  if (state === "guest") {
+    const a = document.createElement("a");
+    a.className = "btn";
+    a.href = "login.html";
+    a.textContent = I18N.t("nav_login");
+    row.appendChild(a);
+  } else {
+    const a = document.createElement("a");
+    a.className = "btn";
+    a.href = "pay.html?id=" + encodeURIComponent(course.id);
+    a.textContent = I18N.t("pay_subscribe") + (window.Pay ? " · " + Pay.money(Pay.price(course)) : "");
+    row.appendChild(a);
+  }
+  const b = document.createElement("a");
+  b.className = "btn ghost";
+  b.href = "account.html";
+  b.textContent = I18N.t("my_account");
+  row.appendChild(b);
+  box.appendChild(h);
+  box.appendChild(p);
+  box.appendChild(row);
+  P.appendChild(box);
+  const list = document.getElementById("lessons");
+  if (list) list.innerHTML = "";
+  const lt = document.getElementById("ltitle");
+  if (lt) lt.textContent = "";
+}
+
+function previewNote() {
+  const col = document.querySelector(".player-col");
+  if (!col || document.getElementById("previewNote")) return;
+  const n = document.createElement("div");
+  n.id = "previewNote";
+  n.className = "test-note";
+  n.textContent = I18N.t("pay_preview_note");
+  col.insertBefore(n, col.querySelector(".player"));
+}
 
 async function boot() {
   if (!window.COURSES || !course) return;
   if (window.SiteContent) await SiteContent.load();
   if (window.UI) UI.renderAll();
   drawCourseTitle();
+  const state = await accessState();
+  if (state === "guest" || state === "locked") { renderGate(state); return; }
+  if (state === "preview") previewNote();
   if (!(course.lessons || []).length) {
     const lt = document.getElementById("ltitle");
     if (lt) lt.textContent = I18N.t("empty_courses");
