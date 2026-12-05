@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-title-key="adm_title">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة المتابعة</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="images/math.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="authpage">
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="logo" id="brand" href="index.html">منصتنا<b>.</b></a>
+    <div class="hdr-actions">
+      <button class="langbtn" data-lang-btn type="button">EN</button>
+      <a class="btn sm ghost" href="index.html" data-t="back_home"></a>
+    </div>
+  </div>
+</header>
+
+<main class="auth-main">
+  <div class="wrap">
+    <div class="auth-card wide">
+      <h2 data-t="adm_title"></h2>
+
+      <div id="admGuest" style="display:none">
+        <h3 class="lw-title" data-t="acct_login_title"></h3>
+        <p class="lw-note" data-t="acct_login_body"></p>
+        <div data-login-widget></div>
+      </div>
+
+      <div id="admDenied" style="display:none">
+        <div class="pay-sent">
+          <h3 data-t="adm_only"></h3>
+          <p data-t="adm_only_body"></p>
+          <button class="btn ghost" id="admLogout" type="button" data-t="logout"></button>
+        </div>
+      </div>
+
+      <div id="admBody"></div>
+      <p class="form-err" id="admErr"></p>
+    </div>
+  </div>
+</main>
+
+<footer id="foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/i18n.js"></script>
+<script src="js/content.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/payments.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  const $ = function (id) { return document.getElementById(id); };
+  let requests = [], students = [], enrollments = [], query = "", busy = false;
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function err(m) { const e = $("admErr"); if (e) e.textContent = m || ""; }
+  function money(n) { return Pay.money(n); }
+  function fmtDate(s) {
+    if (!s) return "";
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return "";
+    const pad = function (n) { return n < 10 ? "0" + n : String(n); };
+    return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function studentOf(id) {
+    for (let i = 0; i < students.length; i++) if (students[i].id === id) return students[i];
+    return null;
+  }
+  function enrolledCount(id) {
+    return enrollments.filter(function (e) { return e.user_id === id; }).length;
+  }
+  function matches(text) {
+    if (!query) return true;
+    return String(text || "").toLowerCase().indexOf(query) >= 0;
+  }
+  function statusPill(status) {
+    const map = { pending: "pay_status_pending", approved: "pay_status_approved", rejected: "pay_status_rejected" };
+    return el("span", "pill " + (status || "pending"), I18N.t(map[status] || "pay_status_pending"));
+  }
+  function gradeLabel(p) {
+    if (!p || !p.grade) return "";
+    return I18N.pick(window.Grades.label({ level: p.grade, system: p.system || null, track: p.specialization || null }));
+  }
+
+  function requestCard(r) {
+    const st = studentOf(r.user_id);
+    const box = el("div", "adm-card");
+    const head = el("div", "req-top");
+    const who = el("div", "adm-who");
+    who.appendChild(el("b", "", (st && st.full_name) || r.payer_name || ""));
+    who.appendChild(el("span", "code-badge", (st && st.student_code) || "—"));
+    head.appendChild(who);
+    head.appendChild(statusPill(r.status));
+    box.appendChild(head);
+
+    const meta = el("div", "req-meta");
+    meta.appendChild(el("span", "", I18N.t("adm_course") + ": " + (r.course_title || r.course_id)));
+    meta.appendChild(el("span", "", I18N.t("adm_amount") + ": " + money(r.amount)));
+    meta.appendChild(el("span", "", I18N.t("adm_method") + ": " + I18N.t(r.method === "instapay" ? "pay_instapay" : "pay_vodafone")));
+    meta.appendChild(el("span", "", I18N.t("adm_date") + ": " + fmtDate(r.created_at)));
+    if (r.payer_name) meta.appendChild(el("span", "", I18N.t("pay_payer_name") + ": " + r.payer_name));
+    if (r.payer_phone) meta.appendChild(el("span", "mono", r.payer_phone));
+    if (r.reference) meta.appendChild(el("span", "mono", I18N.t("adm_ref") + ": " + r.reference));
+    box.appendChild(meta);
+    if (r.note) box.appendChild(el("p", "req-note", r.note));
+    if (r.admin_note) box.appendChild(el("p", "req-note", r.admin_note));
+
+    if (r.status === "pending") {
+      const row = el("div", "lw-row");
+      const ok = el("button", "btn sm", I18N.t("adm_activate"));
+      ok.type = "button";
+      ok.onclick = function () { approve(r, ok); };
+      const no = el("button", "btn sm ghost", I18N.t("adm_reject"));
+      no.type = "button";
+      no.onclick = function () { startReject(box, r); };
+      row.appendChild(ok);
+      row.appendChild(no);
+      box.appendChild(row);
+    }
+    return box;
+  }
+
+  function startReject(box, r) {
+    if (box.querySelector(".reject-box")) return;
+    const wrap = el("div", "reject-box");
+    const input = document.createElement("input");
+    input.className = "lw-input";
+    input.placeholder = I18N.t("adm_reject_ph");
+    const row = el("div", "lw-row");
+    const go = el("button", "btn sm ghost", I18N.t("adm_reject"));
+    go.type = "button";
+    go.onclick = async function () {
+      go.disabled = true;
+      const res = await Pay.reject(r.id, input.value.trim());
+      go.disabled = false;
+      if (res.error) { err(I18N.t("adm_error") + " " + (res.error.message || "")); return; }
+      err("");
+      await load();
+    };
+    const cancel = el("button", "btn sm ghost", I18N.t("adm_cancel"));
+    cancel.type = "button";
+    cancel.onclick = function () { wrap.remove(); };
+    row.appendChild(go);
+    row.appendChild(cancel);
+    wrap.appendChild(input);
+    wrap.appendChild(row);
+    box.appendChild(wrap);
+    input.focus();
+  }
+
+  async function approve(r, btn) {
+    if (busy) return;
+    busy = true;
+    if (btn) { btn.disabled = true; btn.textContent = "…"; }
+    const res = await Pay.approve(r.id);
+    busy = false;
+    if (res.error) {
+      if (btn) { btn.disabled = false; btn.textContent = I18N.t("adm_activate"); }
+      err(I18N.t("adm_error") + " " + (res.error.message || ""));
+      return;
+    }
+    err("");
+    await load();
+  }
+
+  function studentRow(p) {
+    const box = el("div", "adm-card");
+    const head = el("div", "req-top");
+    const who = el("div", "adm-who");
+    who.appendChild(el("b", "", p.full_name || "—"));
+    who.appendChild(el("span", "code-badge", p.student_code || "—"));
+    head.appendChild(who);
+    head.appendChild(el("span", "meta", enrolledCount(p.id) + " " + I18N.t("adm_enrollments")));
+    box.appendChild(head);
+
+    const meta = el("div", "req-meta");
+    const gl = gradeLabel(p);
+    if (gl) meta.appendChild(el("span", "", gl));
+    if (p.email) meta.appendChild(el("span", "mono", p.email));
+    if (p.phone) meta.appendChild(el("span", "mono", p.phone));
+    box.appendChild(meta);
+
+    const row = el("div", "adm-grant");
+    const sel = document.createElement("select");
+    sel.className = "adm-select";
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = I18N.t("adm_choose_course");
+    sel.appendChild(first);
+    (window.COURSES || []).forEach(function (c) {
+      const o = document.createElement("option");
+      o.value = c.id;
+      const cg = I18N.pick(window.Grades.label({ level: c.grade, system: c.system || null, track: c.track || null }));
+      o.textContent = I18N.pick(c.title) + (cg ? " · " + cg : "");
+      sel.appendChild(o);
+    });
+    const go = el("button", "btn sm", I18N.t("adm_grant"));
+    go.type = "button";
+    go.onclick = async function () {
+      if (!sel.value) return;
+      go.disabled = true;
+      const course = Pay.courseById(sel.value);
+      const res = await Pay.grant(p.id, sel.value, course ? I18N.pick(course.title) : null);
+      go.disabled = false;
+      if (res.error) { err(I18N.t("adm_error") + " " + (res.error.message || "")); return; }
+      err("");
+      await load();
+    };
+    row.appendChild(sel);
+    row.appendChild(go);
+    box.appendChild(row);
+    return box;
+  }
+
+  function stats() {
+    const bar = el("div", "adm-stats");
+    const add = function (n, label) {
+      const b = el("div", "adm-stat");
+      b.appendChild(el("b", "", String(n)));
+      b.appendChild(el("span", "", label));
+      bar.appendChild(b);
+    };
+    add(requests.filter(function (r) { return r.status === "pending"; }).length, I18N.t("adm_stats_pending"));
+    add(students.length, I18N.t("adm_stats_students"));
+    add(enrollments.length, I18N.t("adm_stats_enrolled"));
+    return bar;
+  }
+
+  function searchBar() {
+    const wrap = el("div", "adm-search");
+    const input = document.createElement("input");
+    input.className = "lw-input";
+    input.type = "search";
+    input.placeholder = I18N.t("adm_search_ph");
+    input.value = query;
+    input.setAttribute("aria-label", I18N.t("adm_search"));
+    input.oninput = function () { query = input.value.trim().toLowerCase(); paint(); };
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function paint() {
+    const host = $("admBody");
+    if (!host) return;
+    host.innerHTML = "";
+    host.appendChild(stats());
+    host.appendChild(searchBar());
+
+    const pending = requests.filter(function (r) {
+      if (r.status !== "pending") return false;
+      const st = studentOf(r.user_id);
+      return matches((st && st.student_code) || "") || matches((st && st.full_name) || r.payer_name) || matches(r.reference);
+    });
+
+    const sec1 = el("section", "acct-sec");
+    sec1.appendChild(el("h4", "", I18N.t("adm_pending")));
+    if (!pending.length) sec1.appendChild(el("p", "empty", I18N.t("adm_no_pending")));
+    pending.forEach(function (r) { sec1.appendChild(requestCard(r)); });
+    host.appendChild(sec1);
+
+    const recent = requests.filter(function (r) { return r.status !== "pending"; }).slice(0, 10);
+    if (recent.length) {
+      const sec2 = el("section", "acct-sec");
+      sec2.appendChild(el("h4", "", I18N.t("adm_recent")));
+      recent.forEach(function (r) { sec2.appendChild(requestCard(r)); });
+      host.appendChild(sec2);
+    }
+
+    const list = students.filter(function (p) {
+      return matches(p.student_code) || matches(p.full_name) || matches(p.email) || matches(p.phone);
+    });
+    const sec3 = el("section", "acct-sec");
+    sec3.appendChild(el("h4", "", I18N.t("adm_students") + " (" + students.length + ")"));
+    sec3.appendChild(el("p", "lw-note", I18N.t("adm_grant_hint")));
+    if (!list.length) sec3.appendChild(el("p", "empty", I18N.t("adm_no_students")));
+    list.forEach(function (p) { sec3.appendChild(studentRow(p)); });
+    host.appendChild(sec3);
+  }
+
+  async function load() {
+    const [rq, st, en] = await Promise.all([Pay.allRequests(), Pay.allStudents(), Pay.allEnrollments()]);
+    requests = rq;
+    students = st;
+    enrollments = en;
+    paint();
+  }
+
+  async function boot() {
+    await SiteContent.load();
+    if (window.UI) UI.renderAll();
+    const user = await Auth.user();
+    if (!user) {
+      $("admGuest").style.display = "block";
+      return;
+    }
+    const ok = await Pay.isAdmin();
+    if (!ok) {
+      $("admDenied").style.display = "block";
+      const out = $("admLogout");
+      if (out) out.onclick = function () { Auth.logout(); };
+      return;
+    }
+    $("admGuest").style.display = "none";
+    $("admDenied").style.display = "none";
+    await load();
+  }
+
+  document.addEventListener("langchange", function () { if ($("admBody").children.length) paint(); });
+  document.addEventListener("loginchange", function () { boot(); });
+  document.addEventListener("DOMContentLoaded", boot);
+})();
+</script>
+</body>
+</html>
