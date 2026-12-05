@@ -558,6 +558,7 @@
   });
 
   async function boot() {
+    if (window.Catalog) { try { await Catalog.ready; } catch (e) { console.warn(e); } }
     await SiteContent.load();
     renderAll();
     if (window.UI) UI.renderAll();
