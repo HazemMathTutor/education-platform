@@ -118,8 +118,12 @@
 
   function applyIntro() {
     const live = Pay.live();
-    const p = document.querySelector('[data-t="pay_intro"]');
-    if (p) p.textContent = I18N.t(live ? "pay_intro" : "pay_intro_demo");
+    const p = document.querySelector('[data-t^="pay_intro"]');
+    if (p) {
+      const k = live ? "pay_intro" : "pay_intro_demo";
+      p.setAttribute("data-t", k);
+      p.textContent = I18N.t(k);
+    }
     const tn = $("payTest");
     if (tn) tn.style.display = live ? "none" : "";
   }
