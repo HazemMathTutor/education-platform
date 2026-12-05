@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>إدارة المحتوى</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="images/math.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="authpage">
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="logo" id="brand" href="index.html">منصتنا<b>.</b></a>
+    <div class="hdr-actions">
+      <button class="langbtn" data-lang-btn type="button">EN</button>
+      <a class="btn sm ghost" href="admin.html" data-t="back_home"></a>
+    </div>
+  </div>
+</header>
+
+<main class="auth-main">
+  <div class="wrap">
+    <div class="auth-card wide">
+      <h2 id="pageTitle"></h2>
+      <p class="lw-note" id="pageHint"></p>
+
+      <div id="guest" style="display:none">
+        <div class="pay-sent">
+          <h3 data-t="acct_login_title"></h3>
+          <p data-t="acct_login_body"></p>
+          <a class="btn" href="login.html" data-t="nav_login"></a>
+        </div>
+      </div>
+
+      <div id="denied" style="display:none">
+        <div class="pay-sent">
+          <h3 data-t="adm_only"></h3>
+          <p data-t="adm_only_body"></p>
+        </div>
+      </div>
+
+      <div id="body"></div>
+      <p class="form-err" id="err"></p>
+    </div>
+  </div>
+</main>
+
+<footer id="foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/i18n.js"></script>
+<script src="js/content.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/payments.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  const $ = function (id) { return document.getElementById(id); };
+  const L = function (ar, en) { return I18N.pick({ ar: ar, en: en }); };
+  let courses = [], lessons = [], questions = [], sel = null, openLesson = null, busy = false;
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function err(m) { const e = $("err"); if (e) e.textContent = m || ""; }
+  function field(labelText, value, placeholder, type) {
+    const wrap = el("label", "cf");
+    wrap.appendChild(el("span", "", labelText));
+    const i = document.createElement("input");
+    i.className = "lw-input";
+    i.type = type || "text";
+    i.value = value == null ? "" : value;
+    if (placeholder) i.placeholder = placeholder;
+    wrap.appendChild(i);
+    wrap.input = i;
+    return wrap;
+  }
+  function row() { return el("div", "lw-row"); }
+
+  // "1:05", "65", or empty (asked at the end of the video)
+  function parseTime(v) {
+    const s = String(v || "").trim();
+    if (!s) return null;
+    if (s.indexOf(":") > -1) {
+      const p = s.split(":");
+      const m = Number(p[0]) || 0, sec = Number(p[1]) || 0;
+      return m * 60 + sec;
+    }
+    const n = Number(s);
+    return isNaN(n) ? null : n;
+  }
+  function fmtTime(sec) {
+    if (sec == null) return "";
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + (s < 10 ? "0" + s : s);
+  }
+
+  function rebuild() {
+    const r = Catalog.rows();
+    courses = (r.courses || []).slice().sort(function (a, b) { return (a.position || 0) - (b.position || 0); });
+    lessons = r.lessons || [];
+    questions = r.questions || [];
+    if (!sel && courses.length) sel = courses[0].id;
+    if (sel && !courses.some(function (c) { return c.id === sel; })) sel = courses.length ? courses[0].id : null;
+  }
+  function lessonsOf(cid) {
+    return lessons.filter(function (l) { return l.course_id === cid; })
+      .sort(function (a, b) { return (a.position || 0) - (b.position || 0); });
+  }
+  function questionsOf(lid) {
+    return questions.filter(function (q) { return q.lesson_id === lid; })
+      .sort(function (a, b) { return (a.position || 0) - (b.position || 0); });
+  }
+  function nextPos(list) {
+    return list.reduce(function (m, r) { return Math.max(m, r.position || 0); }, 0) + 10;
+  }
+
+  async function save(table, patch, id) {
+    if (busy) return null;
+    busy = true;
+    err("");
+    const res = id
+      ? await SB.from(table).update(patch).eq("id", id).select("id")
+      : await SB.from(table).insert(patch).select("id");
+    busy = false;
+    if (res.error) { err(res.error.message || String(res.error)); return null; }
+    await Catalog.reload();
+    rebuild();
+    paint();
+    return res.data && res.data[0] ? res.data[0].id : true;
+  }
+
+  async function remove(table, id, label) {
+    if (busy) return;
+    if (!confirm(L("متأكد إنك عايز تحذف ", "Delete ") + label + "?")) return;
+    busy = true;
+    err("");
+    const res = await SB.from(table).delete().eq("id", id);
+    busy = false;
+    if (res.error) { err(res.error.message || String(res.error)); return; }
+    await Catalog.reload();
+    rebuild();
+    paint();
+  }
+
+  // ---------- lesson card ----------
+  function lessonCard(l) {
+    const box = el("div", "adm-card");
+    const head = el("div", "req-top");
+    const who = el("div", "adm-who");
+    who.appendChild(el("b", "", (l.title_ar || l.title || "—")));
+    who.appendChild(el("span", "meta", questionsOf(l.id).length + " " + L("سؤال", "questions")));
+    head.appendChild(who);
+    box.appendChild(head);
+
+    const f1 = field(L("عنوان الدرس (عربي)", "Lesson title (Arabic)"), l.title_ar || l.title || "");
+    const f2 = field(L("عنوان الدرس (إنجليزي)", "Lesson title (English)"), l.title_en || "");
+    const f3 = field(L("لينك الفيديو (يوتيوب غير مدرج أو ID)", "Video link (unlisted YouTube URL or ID)"), l.video_ref || "",
+      "https://youtu.be/xxxxxxxxxxx");
+    const f4 = field(L("مدة الفيديو بالثواني", "Duration in seconds"), l.duration_s == null ? "" : l.duration_s, "0", "number");
+    [f1, f2, f3, f4].forEach(function (f) { box.appendChild(f); });
+
+    const bar = row();
+    const saveBtn = el("button", "btn sm", L("حفظ الدرس", "Save lesson"));
+    saveBtn.type = "button";
+    saveBtn.onclick = function () {
+      save("lessons", {
+        title_ar: f1.input.value.trim(),
+        title_en: f2.input.value.trim(),
+        title: f1.input.value.trim() || f2.input.value.trim(),
+        video_ref: f3.input.value.trim(),
+        duration_s: f4.input.value.trim() === "" ? null : Number(f4.input.value),
+        provider: "youtube",
+        published: true
+      }, l.id);
+    };
+    const qBtn = el("button", "btn sm ghost", L("الأسئلة", "Questions") + " (" + questionsOf(l.id).length + ")");
+    qBtn.type = "button";
+    qBtn.onclick = function () { openLesson = openLesson === l.id ? null : l.id; paint(); };
+    const delBtn = el("button", "btn sm ghost", L("حذف الدرس", "Delete lesson"));
+    delBtn.type = "button";
+    delBtn.onclick = function () { remove("lessons", l.id, l.title_ar || l.title || ""); };
+    bar.appendChild(saveBtn);
+    bar.appendChild(qBtn);
+    bar.appendChild(delBtn);
+    box.appendChild(bar);
+
+    if (openLesson === l.id) box.appendChild(questionsBlock(l));
+    return box;
+  }
+
+  // ---------- questions ----------
+  function questionsBlock(l) {
+    const wrap = el("div", "qblock");
+    const list = questionsOf(l.id);
+    if (!list.length) wrap.appendChild(el("p", "empty", L("مفيش أسئلة على الدرس ده لسه.", "No questions on this lesson yet.")));
+    list.forEach(function (q) { wrap.appendChild(questionCard(l, q)); });
+    const add = el("button", "btn sm", L("إضافة سؤال", "Add question"));
+    add.type = "button";
+    add.onclick = function () {
+      save("checkpoints", {
+        lesson_id: l.id,
+        position: nextPos(questionsOf(l.id)),
+        at_second: null,
+        question_ar: L("سؤال جديد", "New question"),
+        question_en: "",
+        options: [{ ar: "", en: "" }, { ar: "", en: "" }, { ar: "", en: "" }],
+        correct_index: 0
+      });
+    };
+    wrap.appendChild(add);
+    return wrap;
+  }
+
+  function questionCard(l, q) {
+    const box = el("div", "adm-card qcard");
+    const opts = Array.isArray(q.options) ? q.options.map(function (o) {
+      if (typeof o === "string") return { ar: o, en: "" };
+      return { ar: o.ar || "", en: o.en || "" };
+    }) : [];
+
+    const fq = field(L("السؤال (عربي)", "Question (Arabic)"), q.question_ar || q.question || "");
+    const fqe = field(L("السؤال (إنجليزي)", "Question (English)"), q.question_en || "");
+    const ft = field(L("وقت السؤال (د:ث) - سيبه فاضي = آخر الفيديو", "Ask at (m:ss) - empty = end of video"),
+      fmtTime(q.at_second), "1:30");
+    box.appendChild(fq);
+    box.appendChild(fqe);
+    box.appendChild(ft);
+
+    const optHost = el("div", "opts");
+    const inputs = [];
+    function addOpt(value) {
+      const r = el("div", "optrow");
+      const a = document.createElement("input");
+      a.className = "lw-input";
+      a.placeholder = L("اختيار بالعربي", "Option in Arabic");
+      a.value = value.ar || "";
+      const b = document.createElement("input");
+      b.className = "lw-input";
+      b.placeholder = L("اختيار بالإنجليزي (اختياري)", "Option in English (optional)");
+      b.value = value.en || "";
+      const x = el("button", "btn sm ghost", "×");
+      x.type = "button";
+      const item = { a: a, b: b, row: r };
+      x.onclick = function () {
+        if (inputs.length <= 2) return;
+        const at = inputs.indexOf(item);
+        inputs.splice(at, 1);
+        r.remove();
+        paintCorrect();
+      };
+      r.appendChild(a);
+      r.appendChild(b);
+      r.appendChild(x);
+      inputs.push(item);
+      optHost.appendChild(r);
+      paintCorrect();
+    }
+    const correctSel = document.createElement("select");
+    correctSel.className = "adm-select";
+    function paintCorrect() {
+      const keep = correctSel.value;
+      correctSel.innerHTML = "";
+      inputs.forEach(function (o, i) {
+        const op = document.createElement("option");
+        op.value = String(i);
+        op.textContent = L("الصح هو ", "Correct is ") + (i + 1);
+        correctSel.appendChild(op);
+      });
+      if (keep !== "" && Number(keep) < inputs.length) correctSel.value = keep;
+      else correctSel.value = String(Math.min(q.correct_index || 0, inputs.length - 1));
+    }
+    opts.forEach(addOpt);
+    if (!opts.length) { addOpt({ ar: "", en: "" }); addOpt({ ar: "", en: "" }); }
+    box.appendChild(optHost);
+    const addOptBtn = el("button", "btn sm ghost", L("اختيار إضافي", "Add option"));
+    addOptBtn.type = "button";
+    addOptBtn.onclick = function () { addOpt({ ar: "", en: "" }); };
+    box.appendChild(addOptBtn);
+
+    const correctRow = el("label", "cf");
+    correctRow.appendChild(el("span", "", L("الإجابة الصحيحة", "Correct answer")));
+    correctRow.appendChild(correctSel);
+    box.appendChild(correctRow);
+    paintCorrect();
+
+    const fe = field(L("التفسير (عربي)", "Explanation (Arabic)"), q.explanation_ar || "");
+    const fee = field(L("التفسير (إنجليزي)", "Explanation (English)"), q.explanation_en || "");
+    box.appendChild(fe);
+    box.appendChild(fee);
+
+    const bar = row();
+    const saveBtn = el("button", "btn sm", L("حفظ السؤال", "Save question"));
+    saveBtn.type = "button";
+    saveBtn.onclick = function () {
+      const options = inputs.map(function (o) {
+        return { ar: o.a.value.trim(), en: o.b.value.trim() };
+      }).filter(function (o) { return o.ar || o.en; });
+      if (options.length < 2) { err(L("السؤال محتاج اختيارين على الأقل.", "A question needs at least two options.")); return; }
+      const idx = Math.min(Number(correctSel.value) || 0, options.length - 1);
+      save("checkpoints", {
+        question_ar: fq.input.value.trim(),
+        question_en: fqe.input.value.trim(),
+        question: fq.input.value.trim() || fqe.input.value.trim(),
+        at_second: parseTime(ft.input.value),
+        options: options,
+        correct_index: idx,
+        explanation_ar: fe.input.value.trim(),
+        explanation_en: fee.input.value.trim()
+      }, q.id);
+    };
+    const delBtn = el("button", "btn sm ghost", L("حذف السؤال", "Delete question"));
+    delBtn.type = "button";
+    delBtn.onclick = function () { remove("checkpoints", q.id, fq.input.value.trim() || "?"); };
+    bar.appendChild(saveBtn);
+    bar.appendChild(delBtn);
+    box.appendChild(bar);
+    return box;
+  }
+
+  // ---------- page ----------
+  function paint() {
+    const host = $("body");
+    if (!host) return;
+    host.innerHTML = "";
+    if (!courses.length) {
+      host.appendChild(el("p", "empty", L("مفيش كورسات في قاعدة البيانات.", "No courses in the database.")));
+      return;
+    }
+    const pick = el("label", "cf");
+    pick.appendChild(el("span", "", L("الكورس", "Course")));
+    const selEl = document.createElement("select");
+    selEl.className = "adm-select";
+    courses.forEach(function (c) {
+      const o = document.createElement("option");
+      o.value = c.id;
+      o.textContent = (c.title_ar || c.title || "—") + (c.grade ? " · " + c.grade : "");
+      if (c.id === sel) o.selected = true;
+      selEl.appendChild(o);
+    });
+    selEl.onchange = function () { sel = selEl.value; openLesson = null; paint(); };
+    pick.appendChild(selEl);
+    host.appendChild(pick);
+
+    const list = lessonsOf(sel);
+    const sec = el("section", "acct-sec");
+    sec.appendChild(el("h4", "", L("الدروس", "Lessons") + " (" + list.length + ")"));
+    if (!list.length) sec.appendChild(el("p", "empty", L("مفيش دروس في الكورس ده.", "No lessons in this course.")));
+    list.forEach(function (l) { sec.appendChild(lessonCard(l)); });
+    const add = el("button", "btn sm", L("إضافة درس", "Add lesson"));
+    add.type = "button";
+    add.onclick = function () {
+      save("lessons", {
+        course_id: sel,
+        position: nextPos(list),
+        title_ar: L("درس جديد", "New lesson"),
+        title_en: "",
+        title: L("درس جديد", "New lesson"),
+        provider: "youtube",
+        video_ref: "",
+        duration_s: null,
+        published: true
+      });
+    };
+    sec.appendChild(add);
+    host.appendChild(sec);
+  }
+
+  function texts() {
+    $("pageTitle").textContent = L("إدارة المحتوى: الفيديوهات والأسئلة", "Content: videos and questions");
+    $("pageHint").textContent = L("أي تعديل هنا بيظهر على الموقع فورًا، ومن نفس البيانات اللي التطبيق بيقراها.",
+      "Every change here goes live on the site at once, from the same rows the app reads.");
+  }
+
+  async function boot() {
+    texts();
+    if (window.Catalog) { try { await Catalog.ready; } catch (e) { console.warn(e); } }
+    if (window.SiteContent) await SiteContent.load();
+    if (window.UI) UI.renderAll();
+    const user = await Auth.user();
+    if (!user) { $("guest").style.display = "block"; return; }
+    const r = await SB.rpc("is_admin");
+    if (r.error || r.data !== true) { $("denied").style.display = "block"; return; }
+    rebuild();
+    paint();
+  }
+
+  document.addEventListener("langchange", function () { texts(); if ($("body").children.length) paint(); });
+  document.addEventListener("DOMContentLoaded", boot);
+})();
+</script>
+</body>
+</html>
