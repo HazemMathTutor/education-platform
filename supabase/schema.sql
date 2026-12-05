@@ -73,3 +73,21 @@ drop policy if exists profiles_own_read on public.profiles;
 create policy profiles_own_read on public.profiles for select to authenticated using (id = auth.uid());
 drop policy if exists profiles_own_write on public.profiles;
 create policy profiles_own_write on public.profiles for all to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+-- ---------------------------------------------------------------------------
+-- Grade model: first secondary is a single grade; second and third secondary
+-- belong to a system ('general' = ثانوية عامة, 'bac' = بكالوريا), and the
+-- specialization is the student's track inside that system
+-- (general: sci_bio / sci_math / literary, bac: arts / medicine / engineering / business).
+-- The label copy for all of it lives in js/content.js under `grades`. Safe to re-run.
+-- ---------------------------------------------------------------------------
+alter table public.profiles add column if not exists system text;
+alter table public.profiles add column if not exists specialization text;
+
+do $$ begin
+  alter table public.profiles add constraint profiles_system_chk check (system in ('general','bac'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.profiles add constraint profiles_specialization_chk
+    check (specialization in ('sci_bio','sci_math','literary','arts','medicine','engineering','business'));
+exception when duplicate_object then null; end $$;
