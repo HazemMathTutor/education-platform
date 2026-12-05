@@ -384,3 +384,16 @@ a.subj-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-
 .pay-sim-ref .simref{font-size:18px;letter-spacing:1px;color:#8a4b00;background:#fff;border:1px solid #e8b877;border-radius:9px;padding:3px 12px}
 .pay-sim-steps{margin:12px 0 0;font-size:13.5px;line-height:1.85;color:#7c3f00}
 .demo-val{font-weight:800;color:#8a4b00;background:#fff4e5;border:1px dashed #d97706;border-radius:9px;padding:2px 10px;display:inline-block;line-height:1.6}
+
+/* Content editor (admin-content.html): videos and per-lesson questions. */
+.cf{display:block;margin-bottom:10px}
+.cf>span{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.cf .lw-input{margin-bottom:0}
+.qblock{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+.qcard{background:#fbfaf6}
+.opts{margin:6px 0 8px}
+.optrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.optrow .lw-input{margin-bottom:0;flex:1 1 0}
+.optrow .btn{flex:0 0 auto}
+.qcard .lw-row{flex-wrap:wrap}
+.fb .why{margin-top:8px;font-size:13px;line-height:1.7;color:var(--muted)}
