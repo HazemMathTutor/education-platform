@@ -10,7 +10,7 @@
     return m ? "+20" + m[1] : null;
   }
 
-  const FIELDS = ["full_name", "grade", "track", "governorate", "phone", "parent_phone", "school", "gender"];
+  const FIELDS = ["full_name", "grade", "system", "specialization", "track", "governorate", "phone", "parent_phone", "school", "gender"];
 
   window.Profile = {
     normalizePhone: normalizePhone,
@@ -25,7 +25,10 @@
 
     // true when the student filled the signup form (old accounts may only have name + email)
     isComplete(p) {
-      return !!(p && p.full_name && p.grade != null && p.governorate && p.track && p.phone);
+      if (!(p && p.full_name && p.grade != null && p.governorate && p.phone)) return false;
+      // second and third secondary also need the system and the track inside it
+      if (p.grade > 1) return !!(p.system && p.specialization);
+      return true;
     },
 
     async save(data) {
