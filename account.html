@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-title-key="acct_title">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حسابي</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="images/math.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="authpage">
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="logo" id="brand" href="index.html">منصتنا<b>.</b></a>
+    <div class="hdr-actions">
+      <button class="langbtn" data-lang-btn type="button">EN</button>
+      <a class="btn sm ghost" href="index.html" data-t="back_home"></a>
+    </div>
+  </div>
+</header>
+
+<main class="auth-main">
+  <div class="wrap">
+    <div class="auth-card wide">
+      <h2 data-t="acct_title"></h2>
+
+      <div id="acctGuest" style="display:none">
+        <h3 class="lw-title" data-t="acct_login_title"></h3>
+        <p class="lw-note" data-t="acct_login_body"></p>
+        <div data-login-widget></div>
+      </div>
+
+      <div id="acctBody"></div>
+      <p class="form-err" id="acctErr"></p>
+    </div>
+  </div>
+</main>
+
+<footer id="foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/i18n.js"></script>
+<script src="js/content.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/payments.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  const $ = function (id) { return document.getElementById(id); };
+  let profile = null, courses = [], requests = [], isAdmin = false, user = null;
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function err(m) { const e = $("acctErr"); if (e) e.textContent = m || ""; }
+  function money(n) { return Pay.money(n); }
+  function fmtDate(s) {
+    if (!s) return "";
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return "";
+    const pad = function (n) { return n < 10 ? "0" + n : String(n); };
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function statusPill(status) {
+    const map = { pending: "pay_status_pending", approved: "pay_status_approved", rejected: "pay_status_rejected" };
+    return el("span", "pill " + (status || "pending"), I18N.t(map[status] || "pay_status_pending"));
+  }
+
+  function card() {
+    const box = el("div", "acct-card");
+    const top = el("div", "acct-top");
+    const name = el("div");
+    name.appendChild(el("h3", "", profile.full_name || ""));
+    const codeRow = el("div", "acct-code");
+    codeRow.appendChild(el("span", "pay-k", I18N.t("acct_code_label")));
+    codeRow.appendChild(el("span", "code-badge big", profile.student_code || ""));
+    name.appendChild(codeRow);
+    const gl = profile.grade ? I18N.pick(window.Grades.label({ level: profile.grade, system: profile.system || null, track: profile.specialization || null })) : "";
+    if (gl) name.appendChild(el("p", "meta", gl));
+    if (profile.email) name.appendChild(el("p", "meta mono", profile.email));
+    top.appendChild(name);
+    box.appendChild(top);
+    box.appendChild(el("p", "lw-note", I18N.t("acct_code_hint")));
+    const row = el("div", "lw-row");
+    const edit = el("a", "btn sm ghost", I18N.t("acct_edit"));
+    edit.href = "signup.html?complete=1";
+    const browse = el("a", "btn sm", I18N.t("acct_browse"));
+    browse.href = "index.html#courses";
+    row.appendChild(browse);
+    row.appendChild(edit);
+    if (isAdmin) {
+      const adm = el("a", "btn sm alt", I18N.t("acct_admin"));
+      adm.href = "admin.html";
+      row.appendChild(adm);
+    }
+    box.appendChild(row);
+    return box;
+  }
+
+  function courseSection() {
+    const sec = el("section", "acct-sec");
+    sec.appendChild(el("h4", "", I18N.t("acct_courses")));
+    if (!courses.length) { sec.appendChild(el("p", "empty", I18N.t("acct_no_courses"))); return sec; }
+    const list = el("div", "acct-list");
+    courses.forEach(function (c) {
+      const row = el("div", "acct-row");
+      const left = el("div");
+      left.appendChild(el("b", "", c.course_title || c.course_id));
+      left.appendChild(el("span", "meta", " " + fmtDate(c.created_at)));
+      const a = el("a", "btn sm", I18N.t("acct_open"));
+      a.href = "course.html?id=" + encodeURIComponent(c.course_id);
+      row.appendChild(left);
+      row.appendChild(a);
+      list.appendChild(row);
+    });
+    sec.appendChild(list);
+    return sec;
+  }
+
+  function requestSection() {
+    const sec = el("section", "acct-sec");
+    sec.appendChild(el("h4", "", I18N.t("acct_requests")));
+    if (!requests.length) { sec.appendChild(el("p", "empty", I18N.t("acct_no_requests"))); return sec; }
+    const list = el("div", "acct-list");
+    requests.forEach(function (r) {
+      const row = el("div", "acct-row req");
+      const head = el("div", "req-top");
+      head.appendChild(el("b", "", r.course_title || r.course_id));
+      head.appendChild(statusPill(r.status));
+      row.appendChild(head);
+      const meta = el("div", "req-meta");
+      meta.appendChild(el("span", "", I18N.t("acct_amount") + ": " + money(r.amount)));
+      meta.appendChild(el("span", "", I18N.t("acct_method") + ": " + I18N.t(r.method === "instapay" ? "pay_instapay" : "pay_vodafone")));
+      meta.appendChild(el("span", "", I18N.t("acct_date") + ": " + fmtDate(r.created_at)));
+      if (r.reference) meta.appendChild(el("span", "mono", I18N.t("acct_ref") + ": " + r.reference));
+      row.appendChild(meta);
+      if (r.admin_note) row.appendChild(el("p", "req-note", r.admin_note));
+      list.appendChild(row);
+    });
+    sec.appendChild(list);
+    return sec;
+  }
+
+  function render() {
+    const host = $("acctBody");
+    if (!host) return;
+    host.innerHTML = "";
+    if (!user) {
+      $("acctGuest").style.display = "block";
+      return;
+    }
+    $("acctGuest").style.display = "none";
+    if (!profile) {
+      const box = el("div", "pay-sent");
+      box.appendChild(el("h3", "", I18N.t("su_title")));
+      const a = el("a", "btn", I18N.t("su_save"));
+      a.href = "signup.html?complete=1";
+      box.appendChild(a);
+      host.appendChild(box);
+      return;
+    }
+    host.appendChild(card());
+    host.appendChild(courseSection());
+    host.appendChild(requestSection());
+  }
+
+  async function boot() {
+    await SiteContent.load();
+    if (window.UI) UI.renderAll();
+    user = await Auth.user();
+    if (!user) { render(); return; }
+    profile = await Pay.profile();
+    const [cs, rq, adm] = await Promise.all([Pay.myEnrollments(), Pay.myRequests(), Pay.isAdmin()]);
+    courses = cs;
+    requests = rq;
+    isAdmin = adm;
+    render();
+  }
+
+  document.addEventListener("langchange", render);
+  document.addEventListener("loginchange", function () { boot(); });
+  document.addEventListener("DOMContentLoaded", boot);
+})();
+</script>
+</body>
+</html>
