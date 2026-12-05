@@ -15,7 +15,11 @@ Arabic and English, with the direction switching (RTL / LTR). The button in the 
 1. `js/content.js` holds the default copy for every text, banner, course card and the footer, in both languages.
 2. The live copy is stored in Supabase, table `site_settings`, row `id = 'site'`, column `value` (jsonb). The dashboard writes that row. Anything missing from it falls back to the defaults, so a partial edit is safe.
 3. Course lists and lessons: `js/data.js` now, Supabase `courses` / `lessons` / `checkpoints` later (see `supabase/schema.sql`).
-4. Brand name: `CONTENT.brand`. Colors: `css/style.css` (`:root`).
+   Each course carries `grade` (1-3) plus optional `system` (`general` / `bac`) and `track`.
+4. Grades live in `js/content.js` under `grades`: first secondary on its own, then two systems
+   (ثانوية عامة / بكالوريا) with their own second/third grades and tracks. `js/data.js` exposes
+   `window.Grades` to read that model. The sign-up form and the course picker both use it.
+5. Brand name: `CONTENT.brand`. Colors: `css/style.css` (`:root`).
 
 ## Data
 Student data: `js/store.js` uses Supabase when `js/config.js` has URL + key, otherwise localStorage. Tables: `supabase/schema.sql`.
