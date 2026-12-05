@@ -1,12 +1,22 @@
 // Checkpoint engine. It only talks to the provider interface, so it does not care if the video is YouTube or Bunny.
+// Course, lessons and questions come from the catalog (Supabase), with js/data.js as fallback.
 const qs = new URLSearchParams(location.search);
-const course = COURSES.find(function (c) { return c.id === (qs.get("id") || "c1"); }) || COURSES[0];
+const wantedId = qs.get("id") || "c1";
 const forced = qs.get("provider");            // ?provider=mock for offline tests
 if (qs.get("speed")) window.MOCK_SPEED = +qs.get("speed");
-let cur = null, prov = null, solved = new Set(), active = false, timer = null, lesson = null;
-let lastDone = {}, activeIdx = -1;
+let course = null, cur = null, prov = null, solved = new Set(), active = false, timer = null, lesson = null;
+let lastDone = {}, activeIdx = -1, endQueue = [], finishing = false;
 
 function L(v) { return window.I18N ? I18N.pick(v) : v; }
+
+function timedQuestions(l) {
+  return (l.checkpoints || []).map(function (c, i) { return { c: c, i: i }; })
+    .filter(function (o) { return o.c.at != null && !isNaN(o.c.at) && o.c.at > 0; });
+}
+function endQuestions(l) {
+  return (l.checkpoints || []).map(function (c, i) { return { c: c, i: i }; })
+    .filter(function (o) { return o.c.at == null || isNaN(o.c.at) || o.c.at <= 0; });
+}
 
 function drawLessons(done) {
   const el = document.getElementById("lessons");
@@ -35,6 +45,7 @@ function drawLessons(done) {
 }
 
 function drawCourseTitle() {
+  if (!course) return;
   document.title = L(course.title);
   const ct = document.getElementById("ctitle");
   if (ct) ct.textContent = L(course.title);
@@ -56,41 +67,70 @@ async function open(l) {
   solved = new Set();
   active = false;
   activeIdx = -1;
+  endQueue = [];
+  finishing = false;
   const P = document.getElementById("player");
   Array.prototype.slice.call(P.children).forEach(function (c) { if (c.id !== "quiz") c.remove(); });
+  P.classList.remove("player-locked");
   const quizEl = document.getElementById("quiz");
   if (quizEl) quizEl.classList.remove("show");
   drawCourseTitle();
   const bar = document.getElementById("bar");
   if (bar) {
     bar.querySelectorAll("u").forEach(function (u) { u.remove(); });
-    (l.checkpoints || []).forEach(function (c) {
-      const u = document.createElement("u");
-      u.style.insetInlineStart = (c.at / l.duration * 100) + "%";
-      bar.appendChild(u);
-    });
+    const dur = Number(l.duration) || 0;
+    if (dur > 0) {
+      timedQuestions(l).forEach(function (o) {
+        const u = document.createElement("u");
+        u.style.insetInlineStart = (o.c.at / dur * 100) + "%";
+        bar.appendChild(u);
+      });
+    }
   }
   prov = Providers[forced || l.provider]();
   await prov.mount(P, l.video_ref, {
     duration: l.duration,
     onReady: function () { if (forced === "mock" && qs.get("autoplay")) prov.play(); },
-    onEnded: function () { Store.markDone(l.id).then(refresh); }
+    onEnded: onVideoEnded
   });
   timer = setInterval(tick, 300);
   refresh();
 }
 
+function onVideoEnded() {
+  // Questions without a timestamp are asked at the end, in order, then the lesson closes.
+  endQueue = endQuestions(lesson).filter(function (o) { return !solved.has(o.i); }).map(function (o) { return o.i; });
+  if (endQueue.length) {
+    finishing = true;
+    askNextEnd();
+    return;
+  }
+  Store.markDone(lesson.id).then(refresh);
+}
+
+function askNextEnd() {
+  if (!endQueue.length) {
+    finishing = false;
+    Store.markDone(lesson.id).then(refresh);
+    return;
+  }
+  const i = endQueue.shift();
+  active = true;
+  ask(i);
+}
+
 function tick() {
-  if (!lesson || !prov) return;
+  if (!lesson || !prov || finishing) return;
   const t = prov.getTime();
+  const dur = Number(lesson.duration) || 0;
   const fill = document.getElementById("fill");
-  if (fill) fill.style.width = Math.min(100, t / lesson.duration * 100) + "%";
+  if (fill && dur > 0) fill.style.width = Math.min(100, t / dur * 100) + "%";
   const dbg = document.getElementById("dbg");
   if (dbg) dbg.textContent = I18N.t("provider", { p: forced || lesson.provider, t: Math.floor(t) });
   if (active) return;
-  const cps = lesson.checkpoints || [];
-  const i = cps.findIndex(function (c, k) { return !solved.has(k) && t >= c.at; });
-  if (i >= 0) { active = true; prov.pause(); prov.seek(cps[i].at); ask(i); }
+  const list = timedQuestions(lesson);
+  const hit = list.find(function (o) { return !solved.has(o.i) && t >= o.c.at; });
+  if (hit) { active = true; prov.pause(); prov.seek(hit.c.at); ask(hit.i); }
 }
 
 function ask(i) {
@@ -100,10 +140,13 @@ function ask(i) {
   const qq = document.getElementById("qq");
   const fb = document.getElementById("fb");
   const qo = document.getElementById("qo");
-  qn.textContent = I18N.t("q_of", { i: i + 1, n: lesson.checkpoints.length });
+  const total = lesson.checkpoints.length;
+  qn.textContent = I18N.t("q_of", { i: i + 1, n: total });
   qq.textContent = L(c.q);
   fb.textContent = "";
+  fb.style.color = "";
   qo.innerHTML = "";
+  const why = c.why ? L(c.why) : "";
   c.opts.forEach(function (o, k) {
     const b = document.createElement("button");
     b.type = "button";
@@ -116,13 +159,20 @@ function ask(i) {
         b.classList.add("ok");
         fb.style.color = "var(--ok)";
         fb.textContent = I18N.t("correct");
+        if (why) {
+          const w = document.createElement("div");
+          w.className = "why";
+          w.textContent = I18N.t("explain") + ": " + why;
+          fb.appendChild(w);
+        }
         solved.add(i);
         refresh();
         setTimeout(function () {
           document.getElementById("quiz").classList.remove("show");
           active = false;
-          prov.play();
-        }, 900);
+          if (finishing) { askNextEnd(); return; }
+          if (prov && prov.play) prov.play();
+        }, why ? 2200 : 900);
       } else {
         b.classList.add("bad");
         fb.style.color = "var(--bad)";
@@ -207,7 +257,11 @@ function previewNote() {
 }
 
 async function boot() {
-  if (!window.COURSES || !course) return;
+  // The catalog needs the same moment as the page copy: both come from Supabase.
+  if (window.Catalog) { try { await Catalog.ready; } catch (e) { console.warn(e); } }
+  const list = window.COURSES || [];
+  course = list.find(function (c) { return c.id === wantedId; }) || list[0];
+  if (!course) return;
   if (window.SiteContent) await SiteContent.load();
   if (window.UI) UI.renderAll();
   drawCourseTitle();
